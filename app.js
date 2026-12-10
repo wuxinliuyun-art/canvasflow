@@ -4977,7 +4977,7 @@ normalizeAiNodeSettings(node);
 function banana3Controls(node) {
   const options = node._banana3 || {};
   const fields = [
-    ["media", "参考图精度", "high", [["low", "低"], ["medium", "中"], ["high", "高"], ["ultra_high", "超高"]]],
+    ["media", "参考图精度", "medium", [["low", "低"], ["medium", "中"], ["high", "高"], ["ultra_high", "超高"]]],
     ["background", "背景", "auto", [["auto", "自动"], ["transparent", "透明"], ["opaque", "不透明"]]],
     ["format", "输出格式", "auto", [["auto", "自动"], ["png", "PNG"], ["jpeg", "JPEG"]]],
   ];
@@ -4991,7 +4991,7 @@ function banana3GenerationOptions(node, hasImages) {
   const payload = {
     background: pick("background", ["auto", "transparent", "opaque"], "auto"),
   };
-  if (hasImages) payload.media_resolution = pick("media", ["low", "medium", "high", "ultra_high"], "high");
+  if (hasImages) payload.media_resolution = pick("media", ["low", "medium", "high", "ultra_high"], "medium");
   const format = pick("format", ["auto", "png", "jpeg"], "auto");
   if (payload.background === "transparent") payload.output_format = "png";
   else if (format !== "auto") payload.output_format = format;

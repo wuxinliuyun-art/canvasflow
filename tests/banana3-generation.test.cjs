@@ -74,7 +74,7 @@ test('真实提交路径携带新参数、单请求 n=1、参考图上限与旧�
   assert.equal(sent.body.google_search, undefined);
   assert.equal(sent.body.google_image_search, undefined);
   assert.equal(sent.body.thinking_level, undefined);
-  assert.equal(sent.body.media_resolution, 'high');
+  assert.equal(sent.body.media_resolution, 'medium');
   await assert.rejects(context.submitGeneration('test', Array(15).fill('image'), node), /14/);
   await context.submitGeneration('test', [], { ...node, _model: 'gemini-3.1-flash-image-preview' });
   assert.equal(sent.body.thinking_level, undefined);
