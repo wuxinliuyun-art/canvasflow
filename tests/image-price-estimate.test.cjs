@@ -22,7 +22,7 @@ test("目录价格数据：两桶都有 currency；非 Token 计费的模型都�
   assert.equal(catalogs.apimart.currency, "积分");
   assert.equal(catalogs.agtoken.currency, "¥");
   // Token 计费（无每张牌价）的白名单：apimart gpt-image-2-official / gpt-image-2.5
-  const tokenBilled = new Set(["gpt-image-2-official", "gpt-image-2.5"]);
+  const tokenBilled = new Set(["gpt-image-2-official", "gpt-image-2.5", "gemini-nano-banana-3"]);
   for (const [apiType, bucket] of Object.entries(catalogs)) {
     for (const entry of bucket.models) {
       const priced = entry.priceByResolution || Number.isFinite(entry.pricePerImage) || Number.isFinite(entry.pricePerCall);
@@ -126,6 +126,6 @@ test("接线：ext 提交透传 quality、价格行挂估算、mc/cr 版本成�
   assert.ok(app.includes("aiNodePriceEstimateText(entry, node, apiType)"), "价格行应挂估算文本");
   assert.ok(app.includes("function aiNodePriceEstimateText"), "估算函数应存在");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /model-catalog\.js\?v=20261120-agtvideoref2/);
-  assert.match(html, /canvas-runtime\.js\?v=20261120-agtvideoref2/);
+  assert.match(html, /model-catalog\.js\?v=20261210-banana3/);
+  assert.match(html, /canvas-runtime\.js\?v=20261210-banana3/);
 });

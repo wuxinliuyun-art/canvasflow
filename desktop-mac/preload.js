@@ -18,6 +18,11 @@ function invoke(channel, payload, _timeoutMs) {
 
 contextBridge.exposeInMainWorld("canvasflowDesktop", {
   isDesktop: true,
+  getDrawingSettings: () => invoke("desktop:portfolio-drawing-settings"),
+  generatePortfolio: args => invoke("desktop:portfolio-generate",args),
+  choosePortfolioFolder: (purpose,currentPath="") => invoke("desktop:portfolio-choose-folder",{purpose,currentPath}),
+  returnToCanvas: () => invoke("desktop:portfolio-return"),
+  openPortfolioWindow: () => invoke("desktop:open-portfolio-window"),
   apiRequest: (path, options = {}) => invoke("desktop:api", {
     path: String(path || ""),
     method: String(options.method || "GET"),

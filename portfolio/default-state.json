@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "settings": {
+    "aspectRatio": "16:9",
+    "styleKeywords": "",
+    "personal": {
+      "portfolioName": "工业设计作品集",
+      "author": "",
+      "year": "2026",
+      "intro": "",
+      "skills": "",
+      "experience": "",
+      "contact": ""
+    },
+    "apiType": "agtoken",
+    "model": "gpt-image-2.5-flare",
+    "resolution": "1k",
+    "quality": "medium",
+    "binding": "none",
+    "concurrency": 3
+  },
+  "refLibrary": {
+    "rootPath": "",
+    "sections": {},
+    "folders": {},
+    "styleRefPath": ""
+  },
+  "structure": {
+    "cover": true,
+    "intro": true,
+    "toc": false,
+    "backcover": true
+  },
+  "fixedCopy": {},
+  "products": [],
+  "pageResults": {},
+  "productImages": {}
+}

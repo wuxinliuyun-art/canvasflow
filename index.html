@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CanvasFlow — Visual AI Image Workflow</title>
   <link rel="stylesheet" href="styles.css?v=20261127-parallelhelp2">
+  <link rel="stylesheet" href="modules/vector-workbench.css?v=20261202-vector12">
 </head>
 <body>
   <div id="app" class="app theme-dark">
@@ -23,6 +24,7 @@
         </button>
         <button id="themeBtn" class="track-icon-btn" title="皮肤切换" aria-label="皮肤切换">☾</button>
         <button id="shortcutHelpBtn" class="track-icon-btn shortcut-help-btn" title="快捷键说明" aria-label="快捷键说明"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M18 9h.01M7 13h.01M11 13h.01M15 13h.01M7 16h10"/></svg></button>
+        <button id="portfolioBtn" class="track-icon-btn" type="button" title="作品集" aria-label="作品集"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3h8v2M8 10h8M8 14h8"/></svg></button>
         <button id="examplesBtn" class="track-icon-btn" title="案例" aria-label="案例">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
         </button>
@@ -420,6 +422,10 @@
           <label for="defaultSizeSelect">默认比例
             <select id="defaultSizeSelect"></select>
           </label>
+          <label for="generationConcurrencyInput">生成并发数（1–5）
+            <input id="generationConcurrencyInput" type="number" min="1" max="5" step="1" value="5">
+          </label>
+          <span class="api-url-hint">画布与作品集共用；调低后已提交任务继续，后续任务等待空位。</span>
         </section>
 
         <section class="settings-card">
@@ -690,15 +696,18 @@
       <div class="update-prompt-actions"><button type="submit" autofocus>知道了</button></div>
     </form>
   </dialog>
-  <script src="model-catalog.js?v=20261120-agtvideoref2"></script>
-  <script src="canvas-runtime.js?v=20261120-agtvideoref2"></script>
+  <script src="model-catalog.js?v=20261210-banana3"></script>
+  <script src="canvas-runtime.js?v=20261210-banana3"></script>
   <script src="modules/local-sd.js?v=20261114-sdpanel1"></script>
   <script src="modules/fill-selection.js?v=20261118-penentry7"></script>
   <script src="modules/image-annotations.js?v=20261107-ann-data2"></script>
   <script src="dev-flag.js"></script>
-  <script src="app.js?v=20261127-composerpick1"></script>
+  <script src="modules/vector-trace-core.js?v=20261202-vector11"></script>
+  <script src="modules/vector-workbench.js?v=20261202-vector12"></script>
+  <script src="app.js?v=20261210-banana3"></script>
   <script src="modules/manual-matting.js?v=20261115-mmlocal1"></script>
   <script src="modules/canvas-examples.js?v=20261125-settingsen1"></script>
   <script src="modules/region-hue.js?v=20261123-regionsel1"></script>
+  <script src="modules/portfolio-launcher.js?v=20261201-shared-drawing"></script>
 </body>
 </html>

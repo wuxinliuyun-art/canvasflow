@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$Version = "",
     [string]$MinimumHostVersion = "",
     [string]$OutputPath = ""
@@ -29,6 +29,17 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
 
 $files = @(
     "index.html",
+    "modules/portfolio-launcher.js",
+    "portfolio/app.js",
+    "portfolio/default-state.json",
+    "portfolio/index.html",
+    "portfolio/model-catalog.js",
+    "portfolio/prompt-templates.js",
+    "portfolio/research-templates.js",
+    "portfolio/runtime.js",
+    "portfolio/styles.css",
+    "portfolio/theme.css",
+
     "model-catalog.js",
     "assets/vendor/three/three.module.js",
     "assets/vendor/three/three.core.js",
@@ -50,6 +61,10 @@ $files = @(
     "styles.css",
     "canvas-runtime.js",
     "modules/local-sd.js",
+    "modules/vector-trace-core.js",
+    "modules/vector-trace-worker.js",
+    "modules/vector-workbench.js",
+    "modules/vector-workbench.css",
     "modules/manual-matting.js",
     "modules/region-hue.js",
     "modules/fill-selection.js",

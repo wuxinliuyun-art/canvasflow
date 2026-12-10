@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     private WebUpdateManager? _webUpdateManager;
     private DesktopBridge? _desktopBridge;
     private BrowserTaskBridge? _browserTaskBridge;
+    private readonly Dictionary<string, TaskCompletionSource<string>> _portfolioDrawing = new();
+    private PortfolioWindow? _portfolioWindow;
     private ScreenshotToolWindow? _screenshotToolWindow;
     private CoreWebView2Environment? _webViewEnvironment;
     private string? _root;
@@ -96,6 +98,7 @@ public partial class MainWindow : Window
           openOutputFolder: folderPath => invoke("desktop:open-output-folder", { folderPath: String(folderPath || "") }),
           copyImage: (filePath, dataUrl = "") => invoke("desktop:copy-image", { filePath: String(filePath || ""), dataUrl: String(dataUrl || "") }, 60000),
           saveImageAs: (sourcePath, dataUrl = "", suggestedName = "") => invoke("desktop:save-image-as", { sourcePath: String(sourcePath || ""), dataUrl: String(dataUrl || ""), suggestedName: String(suggestedName || "") }, 300000),
+          openPortfolioWindow: () => invoke("desktop:open-portfolio-window"),
           openScreenshotWindow: () => invoke("desktop:open-screenshot-window"),
           applyWebUpdate: () => invoke("desktop:apply-web-update", {}, 600000),
           webReady: () => window.chrome.webview.postMessage({ type: "desktop:web-ready" }),
@@ -272,6 +275,8 @@ public partial class MainWindow : Window
             var hostVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
             _webUpdateManager = new WebUpdateManager(_root, paths.ContentRoot, hostVersion, Log);
             _contentRoot = _webUpdateManager.ResolveContentRoot();
+            // 旧界面包无作品集入口时使用完整宿主随包界面，不修改更新指针。
+            if (!File.Exists(Path.Combine(_contentRoot, "portfolio", "index.html"))) _contentRoot = paths.ContentRoot;
             _desktopApi = new DesktopApi(_root, Log, () => ReadApiKey("apimart"), _webUpdateManager, () => ReadApiKey("agtoken"), () => _contentRoot ?? "", () => Dispatcher.BeginInvoke(() =>
             {
                 if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
@@ -378,6 +383,14 @@ public partial class MainWindow : Window
                     using var message = System.Text.Json.JsonDocument.Parse(e.WebMessageAsJson);
                     var root = message.RootElement;
                     if (!root.TryGetProperty("type", out var type)) return;
+                    if (type.GetString() == "portfolio:generate-result") {
+                        var id=root.GetProperty("requestId").GetString() ?? "";
+                        if(_portfolioDrawing.Remove(id,out var pending)) {
+                            if(root.TryGetProperty("error",out var error))pending.TrySetException(new IOException(error.GetString()));
+                            else pending.TrySetResult(root.GetProperty("result").GetString() ?? "{}");
+                        }
+                        return;
+                    }
                     if (type.GetString() == "theme-change" && root.TryGetProperty("theme", out var theme))
                     {
                         var dark = theme.GetString() == "dark";
@@ -386,6 +399,7 @@ public partial class MainWindow : Window
                         {
                             ApplyTitleBarColors(dark);
                             _screenshotToolWindow?.ApplyTheme(dark);
+                            if (_portfolioWindow is not null) _ = _portfolioWindow.ApplyThemeAsync(dark);
                         });
                         Log($"[主题] 标题栏已切换为{(dark ? "深色" : "浅色")}模式。", false);
                     }
@@ -509,6 +523,11 @@ public partial class MainWindow : Window
                     {
                         try { PostRpcResult(root, LaunchComfy(root)); }
                         catch (Exception comfyLaunchError) { PostRpcResult(root, error: comfyLaunchError.Message); }
+                    }
+                    else if (type.GetString() == "desktop:open-portfolio-window")
+                    {
+                        try { OpenPortfolioTool(); PostRpcResult(root, new {opened=true}); }
+                        catch(Exception error) { PostRpcResult(root, error:error.Message); }
                     }
                     else if (type.GetString() == "desktop:open-screenshot-window")
                     {
@@ -1753,6 +1772,29 @@ public partial class MainWindow : Window
         CanvasView.Source = new Uri(CanvasNavigationUrl());
     }
 
+    private async Task<string> PortfolioDrawingSettingsAsync()
+    {
+        var raw=await CanvasView.ExecuteScriptAsync("JSON.stringify(window.canvasflowPortfolio?.settings())");
+        return JsonSerializer.Deserialize<string>(raw) ?? throw new IOException("请重新启动 CanvasFlow 以加载共享绘图设置");
+    }
+    private async Task<string> GeneratePortfolioAsync(string body)
+    {
+        var id=Guid.NewGuid().ToString("N");
+        var pending=new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _portfolioDrawing[id]=pending;
+        try {
+            CanvasView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new{type="portfolio:generate",requestId=id,args=JsonSerializer.Deserialize<JsonElement>(body)}));
+            return await pending.Task.WaitAsync(TimeSpan.FromMinutes(15));
+        } finally {_portfolioDrawing.Remove(id);}
+    }
+
+    private void OpenPortfolioTool()
+    {
+        if (_root is null || _contentRoot is null || _desktopApi is null) throw new InvalidOperationException("CanvasFlow 尚未初始化");
+        _portfolioWindow ??= new PortfolioWindow(_root, File.Exists(Path.Combine(_contentRoot, "portfolio", "index.html")) ? _contentRoot : _root, _desktopApi, _desktopApi.Portfolio, _darkTheme, () => { if(WindowState == WindowState.Minimized) WindowState=WindowState.Normal; Show(); Activate(); }, PortfolioDrawingSettingsAsync, GeneratePortfolioAsync);
+        _portfolioWindow.ShowAndActivate();
+    }
+
     private void OpenScreenshotTool()
     {
         if (_root is null) throw new InvalidOperationException("CanvasFlow 数据目录尚未准备完成，请稍后重试。");
@@ -1825,6 +1867,13 @@ public partial class MainWindow : Window
         if (_saveRequestStarted) return;
         _saveRequestStarted = true;
 
+        if (_portfolioWindow is not null)
+        {
+            try {
+                if(await _portfolioWindow.IsBusyAsync()) throw new IOException("作品集仍有绘图任务，请完成后再退出 CanvasFlow。");
+                await _portfolioWindow.FlushAsync();
+            } catch(Exception error) { _saveRequestStarted=false; System.Windows.MessageBox.Show(this,error.Message,"作品集保存",MessageBoxButton.OK,MessageBoxImage.Warning); return; }
+        }
         var saveResult = await RequestPageSaveAsync();
         if (!saveResult.Ok)
         {
@@ -1841,6 +1890,7 @@ public partial class MainWindow : Window
 
         Hide();
         _screenshotToolWindow?.ShutdownWindow();
+        _portfolioWindow?.Shutdown();
         _desktopBridge?.Dispose();
         _browserTaskBridge?.Dispose();
         _shutdown.Cancel();

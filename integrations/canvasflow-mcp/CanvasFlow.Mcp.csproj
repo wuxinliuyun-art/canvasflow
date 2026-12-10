@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\desktop-dotnet\DesktopApi.cs" Link="CanvasFlow\DesktopApi.cs" />
+    <Compile Include="..\..\desktop-dotnet\PortfolioStore.cs" Link="CanvasFlow\PortfolioStore.cs" />
+    <Compile Include="..\..\desktop-dotnet\AgtokenTransport.cs" Link="CanvasFlow\AgtokenTransport.cs" />
     <Compile Include="..\..\desktop-dotnet\WebUpdateManager.cs" Link="CanvasFlow\WebUpdateManager.cs" />
     <Compile Include="..\..\desktop-dotnet\ComfyUiApi.cs" Link="CanvasFlow\ComfyUiApi.cs" />
     <Compile Include="..\..\desktop-dotnet\ExportFileStore.cs" Link="CanvasFlow\ExportFileStore.cs" />

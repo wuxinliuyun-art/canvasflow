@@ -83,36 +83,22 @@ test("vectorize/ppt/angle entries live inside the 拓展 submenu in both context
   assert.doesNotMatch(app, /\.\.\.\(extensionSources\.length \? \[\["自动抠图", \(\) => addConnectedBuiltinTool\(BUILTIN_MATTING_TOOL\)\]\] : \[\]\)/);
 });
 
-test("vectorize node exposes concrete WASM params and maps tool values with coercion", () => {
+test("vectorize node exposes tracing strategies and geometry controls", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
-  // 参数键经探针实测全部生效；colormode（黑白）上游 WASM 不支持，禁止上架
-  assert.match(app, /key: "maxColors", label: "颜色数上限", type: "slider", min: 2, max: 64, default: 12/);
-  assert.match(app, /key: "filterSpeckle", label: "精度", type: "slider", min: 0, max: 16, default: 3/);
-  assert.match(app, /key: "layerDifference", label: "近色合并", type: "slider", min: 0, max: 128, default: 16/);
+  assert.match(app, /key: "tracePreset", label: "描摹模式"/);
+  assert.match(app, /key: "filterSpeckle", label: "去除小色块"/);
   assert.match(app, /key: "fitOutline", label: "平滑曲线", type: "toggle", default: false/);
-  assert.doesNotMatch(app, /key: "fitStrength"/);
-  assert.doesNotMatch(app, /key: "mergeStrength"/);
+  assert.match(app, /key: "preserveCorners"/);
+  assert.match(app, /key: "fitTolerance"/);
+  assert.doesNotMatch(app, /key: "editableLayers"/);
   assert.doesNotMatch(app, /key: "colormode"/);
-  // 线条模式已删（2026-11-14 用户拍板只用平滑曲线），折线不可达
   assert.doesNotMatch(app, /key: "curveMode"/);
-  assert.doesNotMatch(app, /直线折线/);
-
-  // 切片真实源码验证映射：输入框来的数值是字符串，必须 Number 化 + 钳制
-  const slice = app.match(/function builtinVectorizeOptions\(values = \{\}\) \{[\s\S]*?\n\}/);
-  assert.ok(slice, "builtinVectorizeOptions slice must exist");
-  const builtinVectorizeOptions = new Function(`${slice[0]}\nreturn builtinVectorizeOptions;`)();
-  assert.deepEqual(builtinVectorizeOptions({}), {
-    preset: "poster", mode: "spline", hierarchical: "cutout",
-    maxColors: 12, filterSpeckle: 3, layerDifference: 16, simplify: 0, optimize: 1,
-  });
-  assert.equal(builtinVectorizeOptions({ curveMode: "直线折线" }).mode, "spline"); // 旧存档残留折线选择被忽略
-  assert.equal(builtinVectorizeOptions({ fitOutline: true }).simplify, 1.25);
-  assert.equal(builtinVectorizeOptions({ editableLayers: true }).hierarchical, "stacked");
-  assert.equal(builtinVectorizeOptions({ maxColors: "999" }).maxColors, 64);
-  assert.equal(builtinVectorizeOptions({ maxColors: "1" }).maxColors, 2);
-  assert.equal(builtinVectorizeOptions({ filterSpeckle: "-5" }).filterSpeckle, 0);
-  assert.equal(builtinVectorizeOptions({ layerDifference: "abc" }).layerDifference, 16);
-  assert.equal(builtinVectorizeOptions({ maxColors: "7.6" }).maxColors, 8);
+  const core = require("../modules/vector-trace-core.js");
+  assert.equal(core.options({ maxColors: "999" }).colors, 64);
+  assert.equal(core.options({ maxColors: "1" }).colors, 2);
+  assert.equal(core.options({ filterSpeckle: "-5" }).speckle, 0);
+  assert.equal(core.options({ layerDifference: "abc" }).merge, 16);
+  assert.equal(core.options({ maxColors: "7.6" }).colors, 8);
 });
 
 test("vectorize result previews inside the tool node and opens the parameter editor", () => {
@@ -152,9 +138,9 @@ test("vectorize preview is live: debounce recompute wired to params and edges", 
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
   // 实时预览引擎：防抖重算 + 签名去重（输入/参数未变不重算）+ 低清上限 + 过期序号丢弃
   assert.match(app, /const VECTOR_PREVIEW_DEBOUNCE_MS = 400;/);
-  assert.match(app, /const VECTOR_PREVIEW_MAX_EDGE = 2048;/);
+  assert.match(app, /window\.CanvasFlowVectorWorkbench\.trace\(prepared, values/);
   assert.match(app, /async function updateVectorPreview\(nodeId\)/);
-  assert.match(app, /module\.vectorize_bytes\(base64ToBytes\(comma >= 0 \? sourceData\.slice\(comma \+ 1\) : sourceData\), builtinVectorizeOptions\(runningNode\.toolValues \|\| \{\}\)\)/);
+  assert.match(app, /vectorTraceResults\.set\(nodeId/);
   // 触发点：参数变化 / 连线增删 / 插入连线 / 断开连接 / 节点创建（带源连线）
   assert.match(app, /if \(node\.toolMeta\?\.id === BUILTIN_VECTORIZE_TOOL\.id\) updateVectorPreview\(node\.id\);/);
   assert.match(app, /if \(target\.type === "ai-video"\) refreshAiVideoPrompt\(toNode\);\s*notifyVectorizeInputsChanged\(\[toNode\]\);/);

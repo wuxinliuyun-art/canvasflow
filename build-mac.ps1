@@ -1,4 +1,4 @@
-﻿# CanvasFlow macOS 安装包构建（Windows 上运行）。
+# CanvasFlow macOS 安装包构建（Windows 上运行）。
 # 原理：不解压 Electron 官方 darwin zip（其含符号链接与 unix 权限位，Windows 解压即损坏），
 # 而是 zip→zip 流式转写：改条目名（Electron.app→CanvasFlow.app、Helper 全套改名、icns 替换）、
 # 修改 Info.plist、替换 Resources/app 为仓库前端与 desktop-mac 壳源码，权限位原样保留。
@@ -36,6 +36,17 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 # ---------- 组装 Resources/app 的文件清单（与 2.7.2 原包对齐，模板图取仓库当前全集） ----------
 $macShellDir = Join-Path $projectRoot "desktop-mac"
 $appFiles = @(
+    @{ src = Join-Path $projectRoot "portfolio\app.js"; entry = "app/portfolio/app.js" },
+    @{ src = Join-Path $projectRoot "portfolio\default-state.json"; entry = "app/portfolio/default-state.json" },
+    @{ src = Join-Path $projectRoot "portfolio\index.html"; entry = "app/portfolio/index.html" },
+    @{ src = Join-Path $projectRoot "portfolio\model-catalog.js"; entry = "app/portfolio/model-catalog.js" },
+    @{ src = Join-Path $projectRoot "portfolio\prompt-templates.js"; entry = "app/portfolio/prompt-templates.js" },
+    @{ src = Join-Path $projectRoot "portfolio\research-templates.js"; entry = "app/portfolio/research-templates.js" },
+    @{ src = Join-Path $projectRoot "portfolio\runtime.js"; entry = "app/portfolio/runtime.js" },
+    @{ src = Join-Path $projectRoot "portfolio\styles.css"; entry = "app/portfolio/styles.css" },
+    @{ src = Join-Path $projectRoot "portfolio\theme.css"; entry = "app/portfolio/theme.css" },
+    @{ src = Join-Path $projectRoot "modules\portfolio-launcher.js"; entry = "app/modules/portfolio-launcher.js" },
+    @{ src = Join-Path $projectRoot "modules\portfolio-store.cjs"; entry = "app/modules/portfolio-store.cjs" },
     @{ src = Join-Path $macShellDir "main.js";                entry = "app/main.js" },
     @{ src = Join-Path $macShellDir "preload.js";             entry = "app/preload.js" },
     @{ src = Join-Path $macShellDir "web-update.js";          entry = "app/web-update.js" },
@@ -65,6 +76,10 @@ $appFiles = @(
     @{ src = Join-Path $projectRoot "PRIVACY.md";             entry = "app/PRIVACY.md" },
     @{ src = Join-Path $projectRoot "extensions-presets\拓展脚本规范.md"; entry = "app/拓展脚本规范.md" },
     @{ src = Join-Path $projectRoot "modules\manual-matting.js"; entry = "app/modules/manual-matting.js" },
+    @{ src = Join-Path $projectRoot "modules\vector-trace-core.js"; entry = "app/modules/vector-trace-core.js" },
+    @{ src = Join-Path $projectRoot "modules\vector-trace-worker.js"; entry = "app/modules/vector-trace-worker.js" },
+    @{ src = Join-Path $projectRoot "modules\vector-workbench.js"; entry = "app/modules/vector-workbench.js" },
+    @{ src = Join-Path $projectRoot "modules\vector-workbench.css"; entry = "app/modules/vector-workbench.css" },
     @{ src = Join-Path $projectRoot "modules\region-hue.js"; entry = "app/modules/region-hue.js" },
     @{ src = Join-Path $projectRoot "modules\fill-selection.js"; entry = "app/modules/fill-selection.js" },
     @{ src = Join-Path $projectRoot "modules\local-sd.js"; entry = "app/modules/local-sd.js" },

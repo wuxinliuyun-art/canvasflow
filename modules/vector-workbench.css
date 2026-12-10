@@ -1,0 +1,66 @@
+.vector-workbench { width: min(1560px, 96vw); height: 92dvh; max-width: 96vw; max-height: 92dvh; padding: 16px; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-solid); color: var(--text); font-size: 13px; }
+.vector-workbench[open] { display: flex; flex-direction: column; gap: 12px; }
+.vector-workbench::backdrop { background: color-mix(in srgb, var(--bg) 76%, transparent); }
+.vector-workbench header, .vector-workbench footer, .vector-workbench nav, .vector-workbench-local { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vector-workbench header > div { flex: 1; }
+.vector-workbench h2 { margin: 0; font-size: 20px; }
+.vector-workbench h3 { margin: 0 0 12px; font-size: 14px; }
+.vector-workbench p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.vector-workbench button, .vector-workbench select { cursor: pointer; }
+.vector-workbench button, .vector-workbench select, .vector-workbench input[type="number"] { min-height: 32px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); background: var(--panel-2); padding: 4px 8px; font: inherit; box-sizing: border-box; max-width: 100%; }
+.vector-workbench button:hover { background: var(--accent-soft); }
+.vector-workbench button:active { opacity: .7; }
+.vector-workbench button:disabled, .vector-workbench input:disabled { opacity: .5; cursor: default; }
+.vector-workbench :is(button, input, select, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.vector-workbench-body { display: grid; grid-template-columns: 224px minmax(0, 1fr) 224px; gap: 12px; flex: 1; min-height: 0; }
+.vector-workbench-params, .vector-workbench-layers { min-width: 0; overflow: auto; padding: 12px; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); }
+.vector-workbench-params .tool-node-params { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.vector-workbench-saved { display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 12px; }
+.vector-workbench-saved label { display: flex; flex-direction: column; align-items: stretch; }
+.vector-workbench-saved input { width: 100%; min-height: 32px; padding: 4px 8px; box-sizing: border-box; font: inherit; color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--radius); }
+.vector-workbench-saved > div { display: flex; gap: 8px; }
+.vector-workbench .tool-param { min-width: 0; font-size: 12px; }
+.vector-workbench .tool-param-label { font-size: 12px; }
+.vector-workbench-view { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.vector-workbench nav { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.vector-workbench label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.vector-workbench-stage { display: flex; flex: 1; gap: 8px; min-height: 160px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: repeating-conic-gradient(var(--panel-2) 0% 25%, var(--panel-solid) 0% 50%) 0 0 / 24px 24px; }
+.vector-workbench figure { display: flex; flex-direction: column; align-items: stretch; position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; padding: 0; margin: 0; }
+.vector-workbench figcaption { flex-shrink: 0; background: var(--panel-solid); color: var(--muted); padding: 4px 8px; font-size: 12px; }
+.vector-workbench-viewport { flex: 1 1 0; width: 100%; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.vector-workbench-surface { width: max-content; height: max-content; min-width: 100%; min-height: 100%; display: flex; align-items: center; justify-content: center; }
+.vector-workbench-art { width: auto; height: auto; min-width: 0; min-height: 0; flex-shrink: 0; touch-action: none; }
+.vector-workbench-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.vector-workbench-art path { cursor: pointer; }
+.vector-workbench-art .is-selected { stroke: var(--primary); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.vector-workbench-art rect[data-region] { fill: var(--accent-soft); stroke: var(--primary); stroke-width: 1px; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.vector-workbench-stage[data-view="outline"] path { fill: transparent; stroke: var(--text); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.vector-workbench-stage[data-view="outline"] path.is-selected { stroke: var(--primary); stroke-width: 2px; }
+.vector-workbench-stage[data-view="result"] .vector-workbench-original, .vector-workbench-stage[data-view="outline"] .vector-workbench-original, .vector-workbench-stage[data-view="original"] .vector-workbench-result { display: none; }
+.vector-workbench-original img { width: auto; height: auto; max-width: none; object-fit: contain; display: block; flex-shrink: 0; pointer-events: none; }
+.vector-workbench-stage.is-color-picking :is(.vector-workbench-viewport, .vector-workbench-art, path) { cursor: crosshair; }
+.vector-workbench button[aria-pressed="true"] { border-color: var(--primary); background: var(--accent-soft); }
+.vector-workbench-local { border-top: 1px solid var(--line); padding-top: 8px; }
+.vector-workbench-local small { flex-basis: 100%; font-size: 12px; color: var(--muted); }
+.vector-workbench-local input[type="range"] { width: 88px; }
+.vector-workbench-layers > p { margin-bottom: 12px; }
+.vector-workbench-fill-hidden { margin-bottom: 12px; cursor: pointer; line-height: 1.5; }
+.vector-workbench-layer-filters { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px 0 12px; margin-bottom: 8px; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.vector-workbench-layer-filters label { flex-direction: column; align-items: stretch; }
+.vector-workbench-layer-filters input { min-height: 32px; width: 100%; box-sizing: border-box; padding: 4px 8px; font: inherit; color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); border-radius: var(--radius); }
+.vector-workbench-layer { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.vector-workbench-group-title { margin: 16px 0 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.5; font-weight: 600; }
+.vector-workbench-group-title:first-child { margin-top: 0; }
+.vector-workbench-group-title label { justify-content: space-between; cursor: pointer; }
+.vector-workbench-group-title input { flex-shrink: 0; }
+.vector-workbench-layer > button { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; text-align: left; }
+.vector-workbench-layer > button span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.vector-workbench-layer button.is-selected { border-color: var(--primary); background: var(--accent-soft); }
+.vector-workbench-swatch { width: 16px; height: 16px; border: 1px solid var(--line); border-radius: 4px; flex-shrink: 0; }
+.vector-workbench-layer-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.vector-workbench input[type="color"] { width: 40px; height: 32px; padding: 0; border: 1px solid var(--line); background: var(--panel-solid); cursor: pointer; }
+.vector-workbench footer { padding-top: 8px; border-top: 1px solid var(--line); }
+.vector-workbench footer [role="status"] { flex: 1 1 240px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.vector-workbench footer .primary { background: var(--primary); color: var(--inverse-text); }
+@media (max-width: 1120px) { .vector-workbench-body { grid-template-columns: 192px minmax(0, 1fr); } .vector-workbench-layers { grid-column: 1 / -1; max-height: 160px; } .vector-workbench-body { grid-template-rows: minmax(240px, 1fr) auto; } }
+@media (max-width: 720px) { .vector-workbench { padding: 12px; overflow: auto; } .vector-workbench-body { display: flex; flex-direction: column; overflow: auto; } .vector-workbench-params { max-height: 200px; flex-shrink: 0; } .vector-workbench-params .tool-node-params { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vector-workbench-view { min-height: 440px; flex-shrink: 0; } .vector-workbench-layers { max-height: 200px; flex-shrink: 0; } }

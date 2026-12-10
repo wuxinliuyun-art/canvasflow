@@ -48,8 +48,8 @@ test("再次编辑时 startAnnotationEdit 把光标放到文字末尾", () => {
   assert.ok(body.includes('el.contentEditable = "plaintext-only";'), "keep plaintext-only editing host");
 });
 
-test("?v= 基线：app.js=20261127-composerpick1，styles.css 维持 parallelhelp2", () => {
-  assert.ok(html.includes("app.js?v=20261127-composerpick1"), "app.js version must be bumped");
+test("?v= 基线：app.js=20261201-shared-drawing，styles.css 维持 parallelhelp2", () => {
+  assert.ok(html.includes("app.js?v=20261210-banana3"), "app.js version must be bumped");
   assert.ok(!html.includes("app.js?v=20261127-modelretire1"), "stale app.js version must be replaced");
   assert.ok(html.includes("styles.css?v=20261127-parallelhelp2"), "styles.css version must match");
 });

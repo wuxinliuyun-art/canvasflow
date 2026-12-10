@@ -23,6 +23,7 @@ const dataRoot = process.env.CANVASFLOW_DATA_ROOT
   ? path.resolve(process.env.CANVASFLOW_DATA_ROOT)
   : isDev ? __dirname : app.getPath("userData");
 
+let portfolioWindow = null;
 let serverPort = 0;
 let serverUrl = "";
 let serverInstance = null;
@@ -352,6 +353,34 @@ async function choosePsExe() {
 }
 
 function registerIpc() {
+  ipcMain.handle("desktop:portfolio-drawing-settings", () => mainWindow.webContents.executeJavaScript("window.canvasflowPortfolio.settings()"));
+  ipcMain.handle("desktop:portfolio-generate", (_event,args) => mainWindow.webContents.executeJavaScript("window.canvasflowPortfolio.generate("+JSON.stringify(args)+")"));
+  ipcMain.handle("desktop:portfolio-choose-folder", async (event,payload={}) => {
+    const options={title:payload.purpose==='import'?'选择旧作品集工具文件夹（包含 data/state.json）':'选择参考图库文件夹',properties:['openDirectory']};
+    if(payload.currentPath && fs.existsSync(payload.currentPath) && fs.statSync(payload.currentPath).isDirectory())options.defaultPath=payload.currentPath;
+    const result=await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender) || mainWindow,options);
+    return {cancelled:result.canceled || !result.filePaths.length,path:result.filePaths[0] || ''};
+  });
+  ipcMain.handle("desktop:portfolio-return", () => {
+    if(mainWindow && !mainWindow.isDestroyed()) {mainWindow.show();if(mainWindow.isMinimized())mainWindow.restore();mainWindow.focus();}
+    if(portfolioWindow && !portfolioWindow.isDestroyed())portfolioWindow.hide();
+    return {ok:true};
+  });
+  ipcMain.handle("desktop:open-portfolio-window", () => {
+    if (portfolioWindow && !portfolioWindow.isDestroyed()) { portfolioWindow.show(); portfolioWindow.focus(); return {opened:true}; }
+    const win = new BrowserWindow({width:1440,height:940,minWidth:1000,minHeight:680,title:"CanvasFlow 作品集",webPreferences:{preload:path.join(__dirname,"preload.js"),contextIsolation:true,nodeIntegration:false}});
+    portfolioWindow=win;
+    win.webContents.setWindowOpenHandler(()=>({action:"deny"}));
+    win.webContents.on("will-navigate",(event,url)=>{if(!url.startsWith(serverUrl+"/portfolio/"))event.preventDefault();});
+    win.on("close",event=>{
+      if(win.__portfolioClosing)return;
+      event.preventDefault();
+      win.webContents.executeJavaScript("window.portfolioFlush?.()").then(()=>win.hide()).catch(error=>dialog.showErrorBox("作品集保存失败",error.message));
+    });
+    win.on("closed",()=>{portfolioWindow=null;});
+    win.loadURL(serverUrl+"/portfolio/index.html");
+    return {opened:true};
+  });
   ipcMain.handle("desktop:api", async (_event, payload) => {
     const request = payload || {};
     try {
@@ -553,7 +582,14 @@ function createWindow() {
     if (win.__cfClosing) { saveWindowState(win); return; }
     // 所有关闭路径（X / Cmd+W / Cmd+Q）都先走"退出前保存"：持久化状态 + 自动备份
     event.preventDefault();
+    if(portfolioWindow && !portfolioWindow.isDestroyed()) {
+      try {
+        if(await portfolioWindow.webContents.executeJavaScript("Boolean(window.portfolioBusy?.())")) throw new Error("作品集仍有绘图任务，请完成后退出");
+        await portfolioWindow.webContents.executeJavaScript("window.portfolioFlush?.()");
+      } catch(error) { dialog.showErrorBox("作品集尚未退出",error.message); return; }
+    }
     await requestSaveThenClose(win);
+    if(portfolioWindow && !portfolioWindow.isDestroyed()) { portfolioWindow.__portfolioClosing=true; portfolioWindow.destroy(); }
     saveWindowState(win);
     win.__cfClosing = true;
     win.destroy();
@@ -624,7 +660,8 @@ app.whenReady().then(async () => {
     log: (message, warn) => { if (warn) console.warn(message); else console.log(message); },
   });
   // 热更新界面版本严格高于宿主才启用，否则回退随包界面（与 Windows 版 ResolveContentRoot 一致）
-  const contentRoot = webUpdate.resolveContentRoot();
+  const resolvedContentRoot = webUpdate.resolveContentRoot();
+  const contentRoot = fs.existsSync(path.join(resolvedContentRoot,"portfolio","index.html")) ? resolvedContentRoot : __dirname;
   psInterop.init({ dataRoot, appRoot: __dirname, getContentRoot: () => webUpdate.currentContentRoot });
   for (const folder of ["data", "download", "export", "projects"]) fs.mkdirSync(path.join(dataRoot, folder), { recursive: true });
 

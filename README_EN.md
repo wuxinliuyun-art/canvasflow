@@ -1,10 +1,72 @@
 # CanvasFlow
 
-**A local visual workflow tool for AI image generation**
+**A visual AI workflow canvas for product design, with built-in examples you can adapt**
 
-CanvasFlow lets you connect text, reference images, and AI Image nodes to generate, organize, and save images without writing code.
+Connect prompts, reference images, and generated results on one local canvas. Start with a complete example, replace its assets, and adapt the workflow for sketch coloring, material changes, design iterations, or portfolio pages without writing code.
 
 [Download for Windows](https://github.com/wuxinliuyun-art/canvasflow/releases/latest) · [简体中文](README.md)
+
+## Start with a Built-in Example
+
+Open **Examples** in the upper-right corner and select a card to insert its prompts, reference images, nodes, and connections into your canvas. Inspect the existing inputs and results, then replace the images and edit the prompts to create your own version.
+
+| What you want to do | Examples to explore |
+| --- | --- |
+| Develop a sketch into a rendering | Sketch to Line Art; Line-art Coloring |
+| Explore designs from references | Reference-based Redesign; Reference to Rendering and Detail Editing |
+| Refine materials and details | Material Change; Iterative Editing |
+| Create presentation assets | Portfolio Drawing; Portfolio Introduction Page; Infographics |
+| Generate subjects and improve images | Text to Image with Background Removal; High-resolution Repair |
+
+Examples are added over time; availability depends on the downloaded version. AI generation requires your own API key and incurs charges from the API provider.
+
+### Example Screenshots
+
+These screenshots show built-in examples and practical workflows. Some earlier examples use interface layouts or model names that differ from the latest version.
+
+**Sketch to Line Art**
+
+![Sketch to line art workflow](assets/examples/ex_canvas-group98.en.png)
+
+**Line-art Coloring**
+
+![Style reference, helmet line art, and colored result](assets/examples/ex_canvas-group52.en.png)
+
+**Material Change**
+
+![Original product, material reference, and modified result](assets/examples/ex_canvas-group31.en.png)
+
+**Reference to Rendering and Detail Editing**
+
+![Reference-based rendering and detail editing workflow](assets/examples/ex_canvas-group74.en.png)
+
+**Infographics**
+
+![Process description and generated infographic](assets/examples/ex_canvas-group63.en.png)
+
+**Portfolio Introduction Page**
+
+![Portfolio introduction prompt and generated page](assets/examples/ex_canvas-group62.en.png)
+
+**Image to Line Art**
+
+![Image to line art workflow](docs/images/line-art.png)
+
+**CMF Exploration**
+
+![Product and material references for CMF exploration](docs/images/cmf-exploration.png)
+
+**Product and Scene Composition**
+
+![Product, background, and generated scene](docs/images/scene-composition.png)
+
+**Angle Changes**
+
+![Reference image and generated angle variations](docs/images/angle-variation.png)
+
+**Poster Generation**
+
+![Prompts, reference image, and generated product poster](docs/images/poster-workflow.png)
 
 ## What's New in the 2.6 Series
 
@@ -84,7 +146,7 @@ The Examples panel collects complete workflows from the author's day-to-day canv
 - **Iterative Editing**: start from a one-line portrait prompt, then keep adding references and pointed edits (replace icons, change text, adjust elements) — the "generate → not happy → point at what to change" loop
 - **Material Change**: combine a product image with a material reference and swap the target part via prompt
 - **Text to Image with Background Removal**: generate a product shot from a text node, then auto-cut out the subject
-- More examples cover line-art coloring, hi-res repair, style-driven redesign, and portfolio drawing
+- Further examples cover sketch-to-line-art conversion, line-art coloring, reference-based redesign and detail editing, portfolio drawing, portfolio introduction pages, infographics, and high-resolution repair
 
 ### AI Image Generation
 
@@ -157,6 +219,8 @@ The **Custom Components** tab also includes **Re-render** and **Marker Sketch Co
 
 ## Saved Files and Common Questions
 
+**For troubleshooting, we recommend using desktop Agents directly.** Share the error, reproduction steps, and relevant logs so the Agent can inspect the local application and configuration. Hide API keys and other sensitive information before sharing screenshots or logs.
+
 ### Where are generated images saved?
 
 Generated images appear on the canvas and are also saved automatically to:
@@ -164,6 +228,8 @@ Generated images appear on the canvas and are also saved automatically to:
 ```text
 CanvasFlow folder\export\ai_generated\
 ```
+
+Right-click a generated image and choose **Open Generated Image Folder** to open its saved location. In the desktop app, image nodes stored in the local asset library also offer **Open Folder** in the context menu.
 
 For example, if CanvasFlow is installed at `D:\CanvasFlow\`, the executable is at `D:\CanvasFlow\app\CanvasFlow.exe`, and generated images are saved in `D:\CanvasFlow\export\ai_generated\`.
 
@@ -190,17 +256,13 @@ Custom text and images are stored in CanvasFlow's local data folder. They remain
 - Check whether Windows or antivirus software blocked it.
 - Confirm that the file came from the official Release.
 
-### Why is CanvasFlow still running after I close a window?
-
-Before the main window closes, CanvasFlow saves the current state and automatic project backup. If saving fails, the app blocks exit and shows an error.
-
-### AI image generation failed
+### AI image generation failed or the network is unavailable
 
 Check the API Key, network connection, token balance, and whether the selected model supports the chosen resolution and aspect ratio. CanvasFlow automatically tries backup endpoints after network failures or HTTP `500 / 502 / 503 / 504`; `401 / 403` means the API Key is invalid or lacks permission and must be verified again.
 
-### Why can't CanvasFlow open the image folder directly?
+In the author's experience, APIMart's image service has been more stable than AGToken, so APIMart is the recommended starting point. Availability varies by model, channel, and network conditions.
 
-Some antivirus tools block applications from launching Windows File Explorer. Copy the full path shown in Settings and paste it into the File Explorer address bar.
+If several models or sites cannot connect, try the network repair feature in an installed antivirus or security tool, then restart CanvasFlow and try again. If the issue persists, ask desktop Agents to investigate the specific error.
 
 ### How do updates work?
 

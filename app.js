@@ -740,7 +740,7 @@ const state = {
   canvasGroupCollapsed: {},
   selectedCanvasGroupId: "",
   view: { x: 120, y: 90, scale: 1 },
-  settings: { gridSize: 40, snap: true, smoothEdges: true, autoAlign: true, editOnOverlap: true, textMergeOnOverlap: true, combineParallelInputs: false, aiResultAsImageNode: false, browserExtensionEnabled: true, browserPromptOptimizationEnabled: false, browserPromptPageUrl: "", showBrowserNodeMenu: true, showVideoNodeMenu: true, showLocalSdNodeMenu: false, showScreenshotNodeMenu: false, canvasBackground: "grid", theme: "dark", exportFolderLabel: "", projectFolderLabel: "", apiKey: "", agtokenApiKey: "", apiType: "agtoken", customApiBaseUrl: "", customApiHeaders: "", chatDisabledModels: [], chatDefaultModel: "", chatCustomSites: [], chatCustomKeys: {}, chatSiteModels: {}, chatSiteModelsFetched: {}, imageModelToggles: {}, hiddenMenuItems: [], defaultImageModel: "gpt-image-2.5-flare", defaultResolution: "1k", defaultSize: "1:1", zipExport: false, exportInputs: false, projectExportFolder: false, customMaterials: [], uiColors: {} },
+  settings: { gridSize: 40, snap: true, smoothEdges: true, autoAlign: true, editOnOverlap: true, textMergeOnOverlap: true, combineParallelInputs: false, aiResultAsImageNode: false, browserExtensionEnabled: true, browserPromptOptimizationEnabled: false, browserPromptPageUrl: "", showBrowserNodeMenu: true, showVideoNodeMenu: true, showLocalSdNodeMenu: false, showScreenshotNodeMenu: false, canvasBackground: "grid", theme: "dark", exportFolderLabel: "", projectFolderLabel: "", apiKey: "", agtokenApiKey: "", apiType: "agtoken", customApiBaseUrl: "", customApiHeaders: "", chatDisabledModels: [], chatDefaultModel: "", chatCustomSites: [], chatCustomKeys: {}, chatSiteModels: {}, chatSiteModelsFetched: {}, imageModelToggles: {}, hiddenMenuItems: [], defaultImageModel: "gpt-image-2.5-flare", defaultResolution: "1k", generationConcurrency: 5, defaultSize: "1:1", zipExport: false, exportInputs: false, projectExportFolder: false, customMaterials: [], uiColors: {} },
   customLibrary: { textTemplates: [], imageMaterials: [], multiNodeTemplates: [], variableDefinitions: [] },
   nextNode: 1,
   nextEdge: 1,
@@ -777,25 +777,26 @@ const AI_GROUP_TASK_CONCURRENT = 2;
 const aiTaskQueue = { items: [], running: 0, localRunning: 0, groupRunning: 0, nextId: 1 };
 const aiApiSlots = { active: 0, waiters: [] };
 
+function aiGenerationConcurrency() {
+  const value = Math.trunc(Number(state.settings.generationConcurrency));
+  return Math.max(1, Math.min(AI_QUEUE_MAX_CONCURRENT, Number.isFinite(value) && value > 0 ? value : AI_QUEUE_MAX_CONCURRENT));
+}
+function drainAiApiSlots() {
+  while (aiApiSlots.active < aiGenerationConcurrency() && aiApiSlots.waiters.length) aiApiSlots.waiters.shift()();
+}
 function acquireAiApiSlot(label = "AI任务") {
   return new Promise(resolve => {
-    const enter = () => {
+    aiApiSlots.waiters.push(() => {
       aiApiSlots.active++;
-      console.info(`[AI并发] 开始：${label}，服务端进行中 ${aiApiSlots.active}/${AI_QUEUE_MAX_CONCURRENT}`);
       let released = false;
       resolve(() => {
         if (released) return;
         released = true;
         aiApiSlots.active = Math.max(0, aiApiSlots.active - 1);
-        console.info(`[AI并发] 完成：${label}，服务端进行中 ${aiApiSlots.active}/${AI_QUEUE_MAX_CONCURRENT}`);
-        aiApiSlots.waiters.shift()?.();
+        drainAiApiSlots();
       });
-    };
-    if (aiApiSlots.active < AI_QUEUE_MAX_CONCURRENT) enter();
-    else {
-      aiApiSlots.waiters.push(enter);
-      console.info(`[AI并发] 等待：${label}，前方 ${aiApiSlots.waiters.length - 1} 个任务`);
-    }
+    });
+    drainAiApiSlots();
   });
 }
 
@@ -1049,6 +1050,7 @@ const els = {
   apiKeyInput: $("apiKeyInput"),
   defaultImageModelSelect: $("defaultImageModelSelect"),
   defaultResolutionSelect: $("defaultResolutionSelect"),
+  generationConcurrencyInput: $("generationConcurrencyInput"),
   defaultSizeSelect: $("defaultSizeSelect"),
   verifyKeyBtn: $("verifyKeyBtn"),
   saveKeyBtn: $("saveKeyBtn"),
@@ -1370,7 +1372,7 @@ function restoreData(data) {
     ? data.annotations.filter(item => item && typeof item === "object" && item.id).map(item => ({ id: String(item.id), text: String(item.text || ""), x: Number(item.x) || 0, y: Number(item.y) || 0 }))
     : [];
   state.selectedAnnotationId = "";
-  state.settings = { gridSize: 40, snap: true, smoothEdges: true, autoAlign: true, editOnOverlap: true, textMergeOnOverlap: true, combineParallelInputs: false, aiResultAsImageNode: false, browserExtensionEnabled: true, browserPromptOptimizationEnabled: false, browserPromptPageUrl: "", showBrowserNodeMenu: true, showVideoNodeMenu: true, showLocalSdNodeMenu: false, showScreenshotNodeMenu: false, canvasBackground: "grid", theme: "dark", exportFolderLabel: "", projectFolderLabel: "", apiKey: "", agtokenApiKey: "", apiType: "agtoken", customApiBaseUrl: "", customApiHeaders: "", chatDisabledModels: [], chatDefaultModel: "", chatCustomSites: [], chatCustomKeys: {}, chatSiteModels: {}, chatSiteModelsFetched: {}, imageModelToggles: {}, hiddenMenuItems: [], defaultImageModel: "gpt-image-2.5-flare", defaultResolution: "1k", defaultSize: "1:1", model: "gpt-image-2", resolution: "1k", quality: "medium", defaultRatio: "1:1", zipExport: false, exportInputs: false, projectExportFolder: false, customMaterials: [], uiColors: {}, ...(data.settings || {}) };
+  state.settings = { gridSize: 40, snap: true, smoothEdges: true, autoAlign: true, editOnOverlap: true, textMergeOnOverlap: true, combineParallelInputs: false, aiResultAsImageNode: false, browserExtensionEnabled: true, browserPromptOptimizationEnabled: false, browserPromptPageUrl: "", showBrowserNodeMenu: true, showVideoNodeMenu: true, showLocalSdNodeMenu: false, showScreenshotNodeMenu: false, canvasBackground: "grid", theme: "dark", exportFolderLabel: "", projectFolderLabel: "", apiKey: "", agtokenApiKey: "", apiType: "agtoken", customApiBaseUrl: "", customApiHeaders: "", chatDisabledModels: [], chatDefaultModel: "", chatCustomSites: [], chatCustomKeys: {}, chatSiteModels: {}, chatSiteModelsFetched: {}, imageModelToggles: {}, hiddenMenuItems: [], defaultImageModel: "gpt-image-2.5-flare", defaultResolution: "1k", generationConcurrency: 5, defaultSize: "1:1", model: "gpt-image-2", resolution: "1k", quality: "medium", defaultRatio: "1:1", zipExport: false, exportInputs: false, projectExportFolder: false, customMaterials: [], uiColors: {}, ...(data.settings || {}) };
   if (!state.settings._gridStepMigrated) {
     if (Number(state.settings.gridSize) === 20) state.settings.gridSize = 40;
     state.settings._gridStepMigrated = true;
@@ -1660,6 +1662,7 @@ function syncSettingsPanel() {
   els.projectFolder.textContent = state.settings.projectFolderLabel;
   els.apiKeyInput.value = activeApiKey();
   els.defaultImageModelSelect.value = state.settings.defaultImageModel || "gpt-image-2.5-flare";
+  if (els.generationConcurrencyInput) els.generationConcurrencyInput.value = aiGenerationConcurrency();
   applyApiTypeSettingsUi();
   renderMenuManager();
   syncCustomMaterialsList();
@@ -3465,17 +3468,25 @@ const toolExtensionCache = { list: [], invalid: [], at: 0, online: false, baseDi
 const BUILTIN_VECTORIZE_TOOL = Object.freeze({
   id: "image-vectorize",
   name: "图片矢量化",
-  description: "低于 2K 先用 Real-ESRGAN 高清放大再矢量化；双击预览可调参，SVG 存到导出目录。",
+  description: "多种描摹、全局与局部平滑；双击预览打开工作台，导出独立叠层 SVG。",
   output: "files",
   builtin: true,
   timeout: 1800,
-  // 参数键经 WASM 探针实测生效（colormode/黑白模式上游不支持，不要加）；数值来自输入框时是字符串，映射层必须 Number 化
   params: [
+    { key: "tracePreset", label: "描摹模式", type: "select", options: ["标志 / 几何", "扁平插画", "黑白剪影", "线稿轮廓", "海报化", "高保真彩色"], default: "扁平插画" },
+    { key: "upscaleMode", label: "预处理放大", type: "select", options: ["原图", "普通放大 2×", "AI 高清放大"], default: "原图" },
     { key: "maxColors", label: "颜色数上限", type: "slider", min: 2, max: 64, default: 12 },
-    { key: "filterSpeckle", label: "精度", type: "slider", min: 0, max: 16, default: 3 },
+    { key: "filterSpeckle", label: "去除小色块", type: "slider", min: 0, max: 16, default: 3 },
     { key: "layerDifference", label: "近色合并", type: "slider", min: 0, max: 128, default: 16 },
     { key: "fitOutline", label: "平滑曲线", type: "toggle", default: false },
-    { key: "editableLayers", label: "叠层拆分", type: "toggle", default: false },
+    { key: "smoothStrength", label: "平滑强度", type: "slider", min: 1, max: 100, default: 50 },
+    { key: "fitTolerance", label: "允许轮廓偏差 / 像素", type: "slider", min: 0.2, max: 8, default: 1.5 },
+    { key: "preserveCorners", label: "保护尖角", type: "toggle", default: true },
+    { key: "geometryFit", label: "几何模式拟合圆弧", type: "toggle", default: true },
+    { key: "bwThreshold", label: "黑白阈值", type: "slider", min: 0, max: 255, default: 160 },
+    { key: "textureSuppression", label: "黑白纹理抑制（0 保留细线）", type: "slider", min: 0, max: 4, default: 1 },
+    { key: "invert", label: "黑白反相", type: "toggle", default: false },
+    { key: "ignoreBackground", label: "忽略最外层背景", type: "toggle", default: false },
   ],
 });
 const BUILTIN_PPT_TOOL = Object.freeze({
@@ -3599,8 +3610,6 @@ function toolMimeFromName(name) {
   return ext === "jpg" || ext === "jpeg" ? "image/jpeg" : ext === "webp" ? "image/webp" : "image/png";
 }
 
-let builtinVTracerModulePromise = null;
-
 function bytesToBase64(bytes) {
   let binary = "";
   const chunkSize = 0x8000;
@@ -3617,81 +3626,66 @@ function base64ToBytes(value) {
   return bytes;
 }
 
-async function loadBuiltinVTracer() {
-  if (!builtinVTracerModulePromise) {
-    builtinVTracerModulePromise = import("./assets/vendor/vtracer/vtracer-wasm.js").then(async module => {
-      await module.initVTracerWasm();
-      return module;
-    }).catch(error => {
-      builtinVTracerModulePromise = null;
-      throw error;
-    });
-  }
-  return builtinVTracerModulePromise;
-}
-
-function builtinVectorizeOptions(values = {}) {
-  // 工具参数来自 number input/select，到这里的都是字符串：统一 Number 化 + 钳制
-  const clampInt = (raw, min, max, fallback) => {
-    const num = Math.round(Number(raw));
-    return Number.isFinite(num) ? Math.min(max, Math.max(min, num)) : fallback;
-  };
-  return {
-    preset: "poster",
-    // 线条模式已删（2026-11-14 用户拍板只用平滑曲线）；旧存档 toolValues.curveMode 残留被忽略
-    mode: "spline",
-    hierarchical: values.editableLayers ? "stacked" : "cutout",
-    maxColors: clampInt(values.maxColors, 2, 64, 12),
-    filterSpeckle: clampInt(values.filterSpeckle, 0, 16, 3),
-    layerDifference: clampInt(values.layerDifference, 0, 128, 16),
-    // simplify 0 = 不简化（与缺省一致，探针实测）；开启拟合才压平细微抖动
-    simplify: values.fitOutline ? 1.25 : 0,
-    optimize: 1,
-  };
-}
-
 const vectorizePreparedImages = new Map();
-async function prepareVectorizeImage(dataUrl, onProgress) {
-  if (vectorizePreparedImages.has(dataUrl)) return vectorizePreparedImages.get(dataUrl);
+const vectorExportControllers = new Map();
+async function prepareVectorizeImage(dataUrl, onProgress, values = {}) {
+  const mode = values.upscaleMode || "原图";
+  const cacheKey = `${mode}|${dataUrl}`;
+  if (vectorizePreparedImages.has(cacheKey)) return vectorizePreparedImages.get(cacheKey);
   const pending = (async () => {
     const image = await loadHtmlImage(dataUrl);
     const width = image.naturalWidth, height = image.naturalHeight;
-    if (Math.max(width, height) >= 2048) return { data: dataUrl.slice(dataUrl.indexOf(",") + 1), width, height, mime: dataUrl.slice(5, dataUrl.indexOf(";")) };
-    onProgress?.("原图低于 2K，正在先执行 Real-ESRGAN 高清放大…");
+    if (width * height > 16777216) throw new Error("图片超过 1600 万像素，请先缩小后再描摹。");
+    if (mode === "原图" || (mode === "AI 高清放大" && Math.max(width, height) >= 2048)) return { data: dataUrl.slice(dataUrl.indexOf(",") + 1), width, height, originalWidth: width, originalHeight: height, mime: dataUrl.slice(5, dataUrl.indexOf(";")) };
+    if (mode === "普通放大 2×") {
+      if (width * height * 4 > 16777216) throw new Error("放大后超过 1600 万像素，请选择原图。");
+      const canvas = document.createElement("canvas"); canvas.width = width * 2; canvas.height = height * 2;
+      const context = canvas.getContext("2d"); context.imageSmoothingEnabled = true; context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const encoded = canvas.toDataURL("image/png");
+      return { data: encoded.split(",")[1], width: canvas.width, height: canvas.height, originalWidth: width, originalHeight: height, mime: "image/png" };
+    }
+    onProgress?.("正在执行 Real-ESRGAN 高清放大；调节描摹参数不会重复放大…");
     const prepared = await prepareLightboxLineArtSource(image, width, height);
-    const encoded = prepared.source.toDataURL("image/png");
-    return { data: encoded.slice(encoded.indexOf(",") + 1), width: prepared.width, height: prepared.height, mime: "image/png" };
+    if (prepared.width * prepared.height > 16777216) throw new Error("AI 放大后超过 1600 万像素，请选择原图或普通放大。");
+    const canvas = document.createElement("canvas"); canvas.width = prepared.width; canvas.height = prepared.height;
+    const context = canvas.getContext("2d"); context.drawImage(prepared.source, 0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = "destination-in"; context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const encoded = canvas.toDataURL("image/png");
+    return { data: encoded.slice(encoded.indexOf(",") + 1), width: prepared.width, height: prepared.height, originalWidth: width, originalHeight: height, mime: "image/png" };
   })();
-  vectorizePreparedImages.set(dataUrl, pending);
+  vectorizePreparedImages.set(cacheKey, pending);
   while (vectorizePreparedImages.size > 3) vectorizePreparedImages.delete(vectorizePreparedImages.keys().next().value);
   try { return await pending; }
-  catch (error) { if (vectorizePreparedImages.get(dataUrl) === pending) vectorizePreparedImages.delete(dataUrl); throw error; }
+  catch (error) { if (vectorizePreparedImages.get(cacheKey) === pending) vectorizePreparedImages.delete(cacheKey); throw error; }
 }
 
-async function runBuiltinVectorize(payloadImages, values, onProgress) {
+async function runBuiltinVectorize(payloadImages, values, onProgress, vectorRun = null) {
   const startedAt = performance.now();
-  const module = await loadBuiltinVTracer();
   const files = [];
   const stamp = new Date().toISOString().slice(2, 16).replace(/[-:T]/g, "");
   for (let index = 0; index < payloadImages.length; index++) {
-    const prepared = await prepareVectorizeImage(`data:${toolMimeFromName(payloadImages[index].name)};base64,${payloadImages[index].data}`, onProgress);
+    if (vectorRun?.signal.aborted) throw new DOMException("已取消 SVG 导出", "AbortError");
+    const prepared = await prepareVectorizeImage(`data:${toolMimeFromName(payloadImages[index].name)};base64,${payloadImages[index].data}`, onProgress, values);
+    if (vectorRun?.signal.aborted) throw new DOMException("已取消 SVG 导出", "AbortError");
     onProgress?.(`正在矢量化 ${index + 1}/${payloadImages.length}…`);
-    // Yield one frame so the running state is painted before the synchronous WASM call.
-    await new Promise(resolve => requestAnimationFrame(resolve));
-    const svg = module.vectorize_bytes(base64ToBytes(prepared.data), builtinVectorizeOptions(values));
+    const result = await window.CanvasFlowVectorWorkbench.trace(prepared, values, vectorRun?.key || `vector-export-${startedAt}-${index}`, false);
+    if (result.staleEdits) throw new Error("输入或描摹参数已改变，局部修整无法匹配；请在描摹工作台清除修整后重新选择。");
+    const svg = result.svg;
     const bytes = new TextEncoder().encode(svg);
     files.push({ name: `${stamp}-${index + 1}.svg`, data: bytesToBase64(bytes) });
   }
   return { ok: true, images: [], files, duration: Math.round((performance.now() - startedAt) / 100) / 10 };
 }
 
-// ---------- 矢量化实时预览（2026-11-14 用户要求：生成之前先看预览图，预览图随参数更新）----------
-// 连上图/改参数即防抖重算内置 WASM 矢量化，结果写入 node.vectorPreview（toolNodeBody 的预览区），
+// ---------- 矢量化实时预览：独立线程、叠层对象与局部修整 ----------
+// 连上图/改参数即防抖计算，完整对象仅保存在内存；节点只保存受大小限制的 SVG 缩略图，
 // 不落盘、不生成结果图片节点——点「执行」才走 runToolNode 的全尺寸正式流程。
-const VECTOR_PREVIEW_MAX_EDGE = 2048;
 const VECTOR_PREVIEW_DEBOUNCE_MS = 400;
 const VECTOR_PREVIEW_MAX_BYTES = 900000; // 超大 SVG 不进预览（防存档/localStorage 膨胀），与 runToolNode 的捕获上限一致
 const vectorPreviewTimers = new Map();
+const vectorTraceResults = new Map();
+const vectorPreviewQuality = new Map();
 
 function firstVectorizeRef(nodeId) {
   const collected = collectUpstreamForAI(nodeId, buildIncomingIndex());
@@ -3702,57 +3696,61 @@ function firstVectorizeRef(nodeId) {
 async function updateVectorPreview(nodeId) {
   const timer = vectorPreviewTimers.get(nodeId);
   if (timer) clearTimeout(timer);
+  const requested = findNode(nodeId);
+  if (!requested) return;
+  // Invalidate immediately, including during debounce and image preparation.
+  const seq = (requested._vectorPreviewSeq = (requested._vectorPreviewSeq || 0) + 1);
+  requested._vectorPreviewBusy = true;
+  requested._vectorPreviewValid = false;
+  window.CanvasFlowVectorWorkbench.cancel(`vector-preview-${nodeId}`);
+  refreshVectorPreviewEditor(nodeId);
   vectorPreviewTimers.set(nodeId, setTimeout(async () => {
     vectorPreviewTimers.delete(nodeId);
     const fresh = findNode(nodeId);
     if (!fresh || fresh.type !== "tool-node" || fresh.toolMeta?.id !== BUILTIN_VECTORIZE_TOOL.id) return;
     const ref = firstVectorizeRef(nodeId);
-    const signature = ref ? `${ref.assetId || ref.image || ref._nodeId || ""}|${ref.fileName || ""}|${JSON.stringify(fresh.toolValues || {})}` : "no-input";
-    if (fresh._vectorPreviewSig === signature && (fresh.vectorPreview || signature === "no-input")) return;
+    const fast = vectorPreviewQuality.get(nodeId) === true;
+    const values = JSON.parse(JSON.stringify(fresh.toolValues || {}));
+    const signature = ref ? `${ref.assetId || ref.image || ref._nodeId || ""}|${ref.fileName || ""}|${JSON.stringify(values)}|${fast}` : "no-input";
+    if (fresh._vectorPreviewSig === signature && vectorTraceResults.has(nodeId)) { fresh._vectorPreviewBusy = false; fresh._vectorPreviewValid = true; refreshVectorPreviewEditor(nodeId); return; }
     fresh._vectorPreviewSig = signature;
-    const seq = (fresh._vectorPreviewSeq = (fresh._vectorPreviewSeq || 0) + 1);
-    if (!ref) { fresh.vectorPreview = ""; fresh._vectorPreviewMessage = "请先连接图片"; renderNodes(); refreshVectorPreviewEditor(nodeId); return; }
-    fresh._vectorPreviewMessage = "正在准备高清预览…";
+    if (!ref) { fresh.vectorPreview = ""; vectorTraceResults.delete(nodeId); fresh._vectorPreviewBusy = false; fresh._vectorPreviewMessage = "请先连接图片"; renderNodes(); refreshVectorPreviewEditor(nodeId); return; }
+    fresh._vectorPreviewMessage = fast ? "正在计算快速预览…" : "正在计算最终精度预览…";
     refreshVectorPreviewEditor(nodeId);
     try {
       const url = await materializeReferenceImage(ref);
       if (!url) throw new Error("无法读取上游图片");
       const dataUrl = await fetchImageAsBase64(url);
+      if (findNode(nodeId)?._vectorPreviewSeq !== seq) return;
       const prepared = await prepareVectorizeImage(dataUrl, message => {
         const current = findNode(nodeId);
         if (current?._vectorPreviewSeq === seq) { current._vectorPreviewMessage = message; refreshVectorPreviewEditor(nodeId); }
-      });
-      const scale = Math.min(1, VECTOR_PREVIEW_MAX_EDGE / Math.max(prepared.width, prepared.height));
-      let sourceData = `data:${prepared.mime};base64,${prepared.data}`;
-      if (scale < 1) {
-        const image = await loadHtmlImage(sourceData);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(prepared.width * scale));
-        canvas.height = Math.max(1, Math.round(prepared.height * scale));
-        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
-        sourceData = canvas.toDataURL("image/png");
-      }
-      const comma = sourceData.indexOf(",");
-      const module = await loadBuiltinVTracer();
-      await new Promise(resolve => requestAnimationFrame(resolve)); // 同步 WASM 前让出一帧，避免长任务阻塞刚画的界面
+      }, values);
       const runningNode = findNode(nodeId);
       if (!runningNode || runningNode._vectorPreviewSeq !== seq) return;
-      const svg = module.vectorize_bytes(base64ToBytes(comma >= 0 ? sourceData.slice(comma + 1) : sourceData), builtinVectorizeOptions(runningNode.toolValues || {}));
+      const result = await window.CanvasFlowVectorWorkbench.trace(prepared, values, `vector-preview-${nodeId}`, fast);
+      const svg = result.svg;
       const data = `data:image/svg+xml;base64,${bytesToBase64(new TextEncoder().encode(svg))}`;
       const finalNode = findNode(nodeId);
       if (!finalNode || finalNode._vectorPreviewSeq !== seq) return;
+      vectorTraceResults.set(nodeId, { ...result, source: dataUrl });
+      // Only the open workbench needs full object documents; keep a small cache.
+      while (vectorTraceResults.size > 3) vectorTraceResults.delete(vectorTraceResults.keys().next().value);
+      finalNode._vectorPreviewBusy = false;
+      finalNode._vectorPreviewValid = true;
       finalNode.vectorPreview = data.length <= VECTOR_PREVIEW_MAX_BYTES ? data : "";
-      finalNode._vectorPreviewMessage = finalNode.vectorPreview ? "预览已更新；参数与节点同步。" : "SVG 预览过大，仍可执行导出完整结果。";
+      finalNode._vectorPreviewMessage = result.staleEdits ? "输入或描摹参数改变，旧局部修整已失效；请清除修整后重选。" : `${fast ? "快速预览" : "最终精度"}：${result.document.shapes.length} 个独立叠层对象。${result.document.warnings.join(" ")}${!finalNode.vectorPreview ? "节点缩略图过大，请双击在工作台查看。" : ""}`;
       renderNodes();
       refreshVectorPreviewEditor(nodeId);
     } catch (error) {
       const current = findNode(nodeId);
       if (current?._vectorPreviewSeq === seq) {
+        current._vectorPreviewBusy = false;
         current._vectorPreviewMessage = `预览失败：${error.message}`;
         current._vectorPreviewSig = "";
         refreshVectorPreviewEditor(nodeId);
       }
-      console.warn("[矢量化预览] 更新失败", { nodeId, message: error.message });
+      if (error.name !== "AbortError") console.warn("[矢量化预览] 更新失败", { nodeId, message: error.message });
     }
   }, VECTOR_PREVIEW_DEBOUNCE_MS));
 }
@@ -3768,50 +3766,48 @@ function openVectorPreviewEditor(nodeId) {
   if (vectorPreviewEditor?.nodeId === nodeId) { vectorPreviewEditor.sync(); return; }
   vectorPreviewEditor?.dialog.close();
   const pageId = state.activePageId;
-  const dialog = document.createElement("dialog");
-  dialog.className = "vector-preview-editor";
-  dialog.setAttribute("aria-label", "矢量化预览与参数");
-  dialog.innerHTML = `<header><h2>矢量化预览</h2><button type="button" data-vector-close aria-label="关闭矢量化预览">关闭</button></header><div class="vector-preview-editor-image"><img alt="矢量化实时预览" draggable="false"></div><section class="vector-preview-editor-controls" aria-label="矢量化参数"></section><footer><span role="status" aria-live="polite"></span><button type="button" data-vector-retry>刷新预览</button><button type="button" data-vector-run>执行并导出 SVG</button></footer>`;
   const template = document.createElement("div");
-  template.innerHTML = toolNodeBody(node);
-  dialog.querySelector(".vector-preview-editor-controls").append(template.querySelector(".tool-node-params"));
-  const image = dialog.querySelector("img");
-  const execute = dialog.querySelector("[data-vector-run]");
-  const sync = () => {
-    const current = findNode(nodeId);
-    if (!current || state.activePageId !== pageId) { dialog.close(); return; }
-    if (current.vectorPreview && image.getAttribute("src") !== current.vectorPreview) image.src = current.vectorPreview;
-    image.hidden = !current.vectorPreview;
-    dialog.querySelector('[role="status"]').textContent = current.toolRunning ? current.toolStatus?.message || "正在执行…" : current._vectorPreviewMessage || "参数实时同步；低于 2K 的图片会先高清放大。";
-    execute.disabled = !!current.toolRunning;
-    for (const input of dialog.querySelectorAll('[data-role="tool-param"]')) {
-      input.disabled = !!current.toolRunning;
-      if (document.activeElement === input) continue;
-      const value = current.toolValues?.[input.dataset.key] ?? current.toolMeta.params.find(param => param.key === input.dataset.key)?.default;
-      if (input.type === "checkbox") input.checked = !!value;
-      else input.value = value ?? "";
-    }
-  };
-  dialog.addEventListener("input", event => {
-    const input = event.target.closest('[data-role="tool-param"]');
-    const current = findNode(nodeId);
-    if (!input || !current || current.toolRunning || state.activePageId !== pageId) return;
-    current.toolValues ||= {};
-    current.toolValues[input.dataset.key] = input.type === "checkbox" ? input.checked : input.value;
-    const nodeElement = document.getElementById(nodeId) || els.nodes.querySelector(`[data-id="${CSS.escape(nodeId)}"]`);
-    const matching = nodeElement?.querySelector(`[data-role="tool-param"][data-key="${CSS.escape(input.dataset.key)}"]`);
-    if (matching) { if (input.type === "checkbox") matching.checked = input.checked; else matching.value = input.value; }
-    updateVectorPreview(nodeId);
+  template.innerHTML = toolNodeBody(node, true);
+  const controls = template.querySelector(".tool-node-params");
+  const editor = window.CanvasFlowVectorWorkbench.open({
+    controls,
+    node: () => state.activePageId === pageId ? findNode(nodeId) : null,
+    result: () => vectorTraceResults.get(nodeId),
+    source: () => vectorTraceResults.get(nodeId)?.source || "",
+    presets: presets => { const current = findNode(nodeId); if (current && !current.toolRunning && state.activePageId === pageId) { current.vectorTracePresets = presets; pushHistory(); } },
+    change: (key, value) => {
+      const current = findNode(nodeId);
+      if (!current || current.toolRunning || state.activePageId !== pageId) return;
+      current.toolValues ||= {};
+      current.toolValues[key] = value;
+      updateVectorPreview(nodeId);
+    },
+    edits: (edits, record = true) => {
+      const current = findNode(nodeId);
+      if (!current || current.toolRunning || state.activePageId !== pageId) return;
+      current.toolValues ||= {};
+      current.toolValues.vectorEdits = edits;
+      if (record) pushHistory(); updateVectorPreview(nodeId);
+    },
+    quality: fast => { vectorPreviewQuality.set(nodeId, fast); const current = findNode(nodeId); if (current) current._vectorPreviewSig = ""; updateVectorPreview(nodeId); },
+    retry: () => { const current = findNode(nodeId); if (current) current._vectorPreviewSig = ""; updateVectorPreview(nodeId); },
+    cancel: () => {
+      clearTimeout(vectorPreviewTimers.get(nodeId)); vectorPreviewTimers.delete(nodeId);
+      window.CanvasFlowVectorWorkbench.cancel(`vector-preview-${nodeId}`);
+      const exporting = vectorExportControllers.get(nodeId);
+      if (exporting) { exporting.controller.abort(); window.CanvasFlowVectorWorkbench.cancel(exporting.key); }
+      const current = findNode(nodeId);
+      if (current) { current._vectorPreviewSeq = (current._vectorPreviewSeq || 0) + 1; current._vectorPreviewBusy = false; current._vectorPreviewSig = ""; current._vectorPreviewMessage = "已取消；点击刷新预览重新计算。"; }
+      refreshVectorPreviewEditor(nodeId);
+    },
+    execute: async () => { await runToolNode(nodeId); },
+    history: () => { pushHistory(); renderNodes(); },
+    closed: () => { observer.disconnect(); if (vectorPreviewEditor?.nodeId === nodeId) vectorPreviewEditor = null; },
   });
-  dialog.addEventListener("change", event => { if (event.target.matches('[data-role="tool-param"]') && findNode(nodeId) && state.activePageId === pageId) pushHistory(); });
-  dialog.addEventListener("keydown", event => event.stopPropagation());
-  dialog.querySelector("[data-vector-close]").onclick = () => dialog.close();
-  dialog.querySelector("[data-vector-retry]").onclick = () => { const current = findNode(nodeId); if (current) { current._vectorPreviewSig = ""; updateVectorPreview(nodeId); } };
-  execute.onclick = async () => { await runToolNode(nodeId); sync(); };
-  const observer = new MutationObserver(sync);
-  dialog.addEventListener("close", () => { observer.disconnect(); dialog.remove(); if (vectorPreviewEditor?.dialog === dialog) vectorPreviewEditor = null; }, { once: true });
-  vectorPreviewEditor = { nodeId, dialog, sync };
-  document.body.append(dialog); dialog.showModal(); observer.observe(els.nodes, { childList: true }); sync(); updateVectorPreview(nodeId);
+  const observer = new MutationObserver(() => editor.sync());
+  observer.observe(els.nodes, { childList: true });
+  vectorPreviewEditor = { ...editor, nodeId };
+  updateVectorPreview(nodeId);
 }
 
 function notifyVectorizeInputsChanged(nodeIds) {
@@ -4102,7 +4098,7 @@ async function applyBatchMattingMasks(images, masks) {
   return output;
 }
 
-function toolNodeBody(node) {
+function toolNodeBody(node, detailedVector = false) {
   const builtin = builtinToolMeta(node.toolMeta?.id);
   if (builtin) {
     node.toolMeta = { ...node.toolMeta, ...builtin, params: builtin.params };
@@ -4114,6 +4110,7 @@ function toolNodeBody(node) {
   const whitePoint = node.toolValues?.whitePoint ?? params.find(param => param.key === "whitePoint")?.default;
   const controls = params.filter(param =>
     !(meta.id === "image-vectorize" && param.key === "preset")
+      && (meta.id !== "image-vectorize" || detailedVector || ["tracePreset", "upscaleMode", "maxColors", "fitOutline"].includes(param.key))
       && (!isLinkedUpscaleNode(node) || param.key !== "strength" || whitePoint)
   ).map(param => {
     const value = node.toolValues?.[param.key] ?? param.default;
@@ -4131,7 +4128,7 @@ function toolNodeBody(node) {
       return `<label class="tool-param stacked">${label}<input type="text" ${attrs} data-param-type="text" value="${escapeHtml(String(value ?? ""))}"></label>`;
     }
     const bounds = `${param.min != null ? ` min="${param.min}"` : ""}${param.max != null ? ` max="${param.max}"` : ""}`;
-    return `<label class="tool-param stacked">${label}<input type="number" ${attrs} data-param-type="slider" value="${Number(value) || 0}"${bounds}></label>`;
+    return `<label class="tool-param stacked">${label}<input type="number" ${attrs} data-param-type="slider" value="${Number(value) || 0}"${bounds}${meta.id === "image-vectorize" && param.key === "fitTolerance" ? ' step="0.1"' : ""}></label>`;
   }).join("");
   const status = node.toolStatus
     ? `<div class="tool-node-status tool-status-${node.toolStatus.state}">${escapeHtml(node.toolStatus.message || "")}</div>`
@@ -4149,6 +4146,8 @@ async function runToolNode(nodeId) {
   if (!node.toolMeta) { toast("拓展信息缺失，请删除后重新添加"); return; }
   if (BUILTIN_TOOL_IDS.has(node.toolMeta.id)) node.toolMeta.builtin = true;
   node.toolRunning = true;
+  const vectorRun = node.toolMeta.id === BUILTIN_VECTORIZE_TOOL.id ? { controller: new AbortController(), key: `vector-export-${nodeId}` } : null;
+  if (vectorRun) vectorExportControllers.set(nodeId, vectorRun);
   node.toolStatus = { state: "running", message: "收集输入图片…" };
   renderNodes();
   try {
@@ -4202,10 +4201,11 @@ async function runToolNode(nodeId) {
       renderNodes();
       const runner = node.toolMeta.id === BUILTIN_VECTORIZE_TOOL.id ? runBuiltinVectorize
         : node.toolMeta.id === BUILTIN_PPT_TOOL.id ? runBuiltinPpt : runBuiltinMatting;
+      if (vectorRun?.controller.signal.aborted) throw new DOMException("已取消 SVG 导出", "AbortError");
       data = await runner(payloadImages, node.toolValues || {}, message => {
         node.toolStatus = { state: "running", message };
         renderNodes();
-      });
+      }, vectorRun ? { key: vectorRun.key, signal: vectorRun.controller.signal } : null);
     } else {
       const cfg = extensionSettings();
       const base = cfg.serviceUrl.replace(/\/+$/, "");
@@ -4298,10 +4298,11 @@ async function runToolNode(nodeId) {
     toast(`${node.toolMeta.builtin ? "内置工具" : "拓展"}「${node.toolMeta.name}」完成：${parts.join("、") || "无输出"}`);
     if (savedPaths.length) toast(`文件已保存：${savedPaths.join("，")}`);
   } catch (error) {
-    node.toolStatus = { state: "failed", message: error.message || String(error) };
+    node.toolStatus = { state: error.name === "AbortError" ? "cancelled" : "failed", message: error.message || String(error) };
     render();
-    toast(`${node.toolMeta.builtin ? "内置工具" : "拓展"}执行失败: ` + (error.message || error));
+    toast(error.name === "AbortError" ? error.message : `${node.toolMeta.builtin ? "内置工具" : "拓展"}执行失败: ` + (error.message || error));
   } finally {
+    if (vectorRun) vectorExportControllers.delete(nodeId);
     node.toolRunning = false;
     renderNodes();
   }
@@ -5004,8 +5005,39 @@ normalizeAiNodeSettings(node);
     <label class="${isGpt ? "" : "hidden"}"><span>画质</span><select data-role="ai-quality">${selectOptions(qualities, node._quality || "medium")}</select></label>
     <label><span>比例</span><select data-role="ai-size">${selectOptions(ratios, node._size)}</select></label>
     <label><span>${entry.id === "midjourney" ? "任务次数" : "生成张数"}</span><select data-role="ai-count">${selectOptions([[1, "1"], [2, "2"], [3, "3"], [4, "4"]], node._count)}</select></label>
+    ${entry.banana3 ? banana3Controls(node) : ""}
     ${imageModelPricingHtml(entry, node)}
   </div>`;
+}
+
+function banana3Controls(node) {
+  const options = node._banana3 || {};
+  const fields = [
+    ["thinking", "思考程度", "medium", [["minimal", "最少"], ["medium", "中等"], ["high", "高"]]],
+    ["media", "参考图精度", "high", [["low", "低"], ["medium", "中"], ["high", "高"], ["ultra_high", "超高"]]],
+    ["background", "背景", "auto", [["auto", "自动"], ["transparent", "透明"], ["opaque", "不透明"]]],
+    ["format", "输出格式", "auto", [["auto", "自动"], ["png", "PNG"], ["jpeg", "JPEG"]]],
+    ["search", "联网搜索", "off", [["off", "关闭"], ["web", "网页"], ["images", "网页与图片"]]],
+  ];
+  return fields.map(([key, label, fallback, values]) => `<label><span>${label}</span><select data-role="ai-banana3-${key}">${selectOptions(values, options[key] || fallback)}</select></label>`).join("")
+    + '<div class="ai-model-pricing"><span>按实际 Token 结算；搜索另计费。生成张数按独立任务发送（每次 1 张）。透明背景固定 PNG。</span></div>';
+}
+
+// 仅普通生成：白名单取值，不把其他模型或特殊任务参数带入请求。
+function banana3GenerationOptions(node, hasImages) {
+  const options = node._banana3 || {};
+  const pick = (key, values, fallback) => values.includes(options[key]) ? options[key] : fallback;
+  const payload = {
+    thinking_level: pick("thinking", ["minimal", "medium", "high"], "medium"),
+    background: pick("background", ["auto", "transparent", "opaque"], "auto"),
+  };
+  if (hasImages) payload.media_resolution = pick("media", ["low", "medium", "high", "ultra_high"], "high");
+  const format = pick("format", ["auto", "png", "jpeg"], "auto");
+  if (payload.background === "transparent") payload.output_format = "png";
+  else if (format !== "auto") payload.output_format = format;
+  if (["web", "images"].includes(options.search)) payload.google_search = true;
+  if (options.search === "images") payload.google_image_search = true;
+  return payload;
 }
 
 function normalizeAngleNodeSettings(node) {
@@ -7398,6 +7430,10 @@ async function submitGeneration(prompt, imageUrls, node) {
     resolution: extVersion ? String(node._resolution || "1k").toUpperCase() : node._resolution,
   };
   if (extVersion) payload.version = extVersion;
+  if (node._model === "gemini-nano-banana-3") {
+    if (imageUrls.length > 14) throw new Error("Nano Banana 3 最多支持 14 张参考图");
+    Object.assign(payload, banana3GenerationOptions(node, imageUrls.length > 0));
+  }
   // quality 透传：官方/标准模型 + ext 版 flare/sunburst（目录声明 quality 的模型；同上游五档同价）
   if (node._model === "gpt-image-2-official" || isImage25StandardModel(node._model) || (extVersion && modelSupportsQuality(node._model))) {
     payload.quality = node._quality || "medium";
@@ -7708,7 +7744,7 @@ function manageQueuedTask(taskId, action) {
 
 function queuedGenerationSettings(node) {
   normalizeAiNodeSettings(node);
-  return { type: "ai-image", _model: node._model, _resolution: node._resolution, _quality: node._quality, _size: node._size, _count: node._count, _mjVersion: node._mjVersion, _mjSpeed: node._mjSpeed };
+  return { type: "ai-image", _model: node._model, _resolution: node._resolution, _quality: node._quality, _size: node._size, _count: node._count, _mjVersion: node._mjVersion, _mjSpeed: node._mjSpeed, _banana3: node._banana3 ? { ...node._banana3 } : undefined };
 }
 
 // 队列任务数系数：gpt-image-2.5 系单任务 n>1 恒为 1，其余模型按“生成张数”拆成多个任务
@@ -8297,7 +8333,7 @@ function pumpAiTaskQueue() {
     }
   }
 
-  while (aiTaskQueue.running < AI_QUEUE_MAX_CONCURRENT) {
+  while (aiTaskQueue.running < aiGenerationConcurrency()) {
     // 批量任务(组图/批量参考图,groupImage 非空)单独限流:达到批量上限时跳过它
     // 继续找普通任务,避免批量批次占满全部远程槽位;前方没有可启动任务时自然等补位
     const task = aiTaskQueue.items.find(item => item.kind !== "browser" && !item.localMatting && item.status === "waiting"
@@ -11984,6 +12020,10 @@ els.nodes.addEventListener("change", async ev => {
     if (role === "tool-param") {
       node.toolValues = node.toolValues || {};
       node.toolValues[ev.target.dataset.key] = ev.target.dataset.paramType === "toggle" ? ev.target.checked : ev.target.value;
+      if (node.toolMeta?.id === BUILTIN_VECTORIZE_TOOL.id && ev.target.dataset.key === "tracePreset") {
+        const preset = window.CanvasFlowVectorCore.options({ tracePreset: ev.target.value }).preset;
+        Object.assign(node.toolValues, { maxColors: preset.colors, filterSpeckle: preset.speckle, layerDifference: preset.merge, geometryFit: !!preset.geometry });
+      }
       pushHistory();
       // 矢量化实时预览：参数变化防抖重算（不依赖点「执行」）
       if (node.toolMeta?.id === BUILTIN_VECTORIZE_TOOL.id) updateVectorPreview(node.id);
@@ -12015,6 +12055,14 @@ els.nodes.addEventListener("change", async ev => {
     return;
   }
   if (node.type !== "ai-image") return;
+  if (role.startsWith("ai-banana3-")) {
+    const key = role.slice("ai-banana3-".length);
+    if (["thinking", "media", "background", "format", "search"].includes(key)) {
+      node._banana3 = { ...node._banana3, [key]: ev.target.value };
+      pushHistory();
+    }
+    return;
+  }
   if (role === "ai-model") {
     node._model = ev.target.value;
     if (isImage25StandardModel(node._model)) node._resolution = "1k";
@@ -18079,6 +18127,12 @@ els.defaultImageModelSelect.onchange = () => {
 els.defaultResolutionSelect.onchange = () => {
   state.settings.defaultResolution = els.defaultResolutionSelect.value;
   pushHistory();
+};
+
+els.generationConcurrencyInput.onchange = () => {
+  state.settings.generationConcurrency = Math.max(1, Math.min(5, Math.trunc(Number(els.generationConcurrencyInput.value)) || 5));
+  els.generationConcurrencyInput.value = state.settings.generationConcurrency;
+  drainAiApiSlots(); pumpAiTaskQueue(); pushHistory();
 };
 
 els.defaultSizeSelect.onchange = () => {

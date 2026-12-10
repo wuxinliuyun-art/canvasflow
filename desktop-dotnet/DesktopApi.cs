@@ -16,6 +16,8 @@ internal sealed record DesktopApiResponse(int Status, string Body, string Conten
 
 internal sealed class DesktopApi
 {
+    private PortfolioStore? _portfolioStore;
+    internal PortfolioStore Portfolio => _portfolioStore ??= new PortfolioStore(_root, () => { var content = _getContentRoot(); return string.IsNullOrWhiteSpace(content) || !File.Exists(Path.Combine(content, "portfolio", "default-state.json")) ? _root : content; });
     private const int MaxBodyCharacters = 180 * 1024 * 1024;
     private const string AgtokenBaseUrl = "https://agtoken.vip";
     private static readonly string[] ApiBaseUrls = [
@@ -94,6 +96,7 @@ internal sealed class DesktopApi
     {
         if (body.Length > MaxBodyCharacters) return Task.FromResult(Json(413, new { error = "请求内容超过128MB限制" }));
         var uri = new Uri("https://canvasflow.local" + (pathAndQuery.StartsWith('/') ? pathAndQuery : "/" + pathAndQuery));
+        if (uri.AbsolutePath.StartsWith("/api/portfolio/", StringComparison.Ordinal)) return Task.Run(() => Portfolio.Handle(method.ToUpperInvariant(), uri.AbsolutePath["/api/portfolio".Length..], body), cancellationToken);
         if (IsNetworkRoute(uri.AbsolutePath)) return HandleNetworkAsync(method.ToUpperInvariant(), uri, body, apiKey, cancellationToken);
         return Task.Run(() => HandleLocal(method.ToUpperInvariant(), pathAndQuery, body), cancellationToken);
     }

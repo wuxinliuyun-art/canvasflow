@@ -51,6 +51,7 @@ function buildHarness(existingTasks = []) {
   const aiTaskQueue = { items: existingTasks, running: 0, localRunning: 0, groupRunning: 0, nextId: 1 };
   const context = {
     AI_QUEUE_MAX_CONCURRENT: 5,
+    aiGenerationConcurrency: () => 5,
     AI_GROUP_TASK_CONCURRENT: 2,
     aiTaskQueue,
     runQueuedTask: task => {

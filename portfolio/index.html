@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CanvasFlow 作品集</title>
+  <link rel="stylesheet" href="styles.css?v=20261201-binding-auto">
+<link rel="stylesheet" href="theme.css?v=20261201-binding-auto">
+</head>
+<body>
+  <header class="topbar">
+    <button class="btn" id="portfolio-back" type="button">← 返回画布</button>
+    <div class="brand">CanvasFlow 作品集<span class="brand-sub">工业设计作品集生成</span></div>
+    <nav class="tabs" id="tabs" aria-label="功能切换">
+      <button class="tab" data-tab="settings" type="button">设置</button>
+      <button class="tab" data-tab="refs" type="button">参考图库</button>
+      <button class="tab" data-tab="research" type="button">调研</button>
+      <button class="tab" data-tab="portfolio" type="button">作品集</button>
+      <button class="tab" data-tab="preview" type="button">预览导出</button>
+    </nav>
+    <div class="topbar-right"><button id="portfolio-import" type="button">导入旧作品集</button>
+      <span id="save-indicator" class="save-indicator" aria-live="polite"></span>
+      <span id="service-dot" class="service-dot" title="CanvasFlow 服务状态"></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="view" id="view-settings" hidden></section>
+    <section class="view" id="view-refs" hidden></section>
+    <section class="view" id="view-research" hidden></section>
+    <section class="view" id="view-portfolio" hidden></section>
+    <section class="view" id="view-preview" hidden></section>
+  </main>
+
+  <div id="modal-root" hidden></div>
+  <div id="toast" class="toast" hidden aria-live="polite"></div>
+
+  <script src="runtime.js?v=20261201-binding-auto"></script>
+  <script src="model-catalog.js?v=20261201-binding-auto"></script>
+  <script src="research-templates.js?v=20261201-project-fields"></script>
+  <script src="prompt-templates.js?v=20261201-binding-auto"></script>
+  <script src="app.js?v=20261201-binding-auto"></script>
+</body>
+</html>

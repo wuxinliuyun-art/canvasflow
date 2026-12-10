@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const packageInfo = require("./package.json");
+const { handlePortfolioRequest } = require("./modules/portfolio-store.cjs");
 const browserTransfer = require("./modules/browser-transfer-server");
 const comfyuiServer = require("./modules/comfyui-server");
 
@@ -484,6 +485,7 @@ async function requestHandler(req, res) {
     res.end("Bad request: malformed URL encoding");
     return;
   }
+  if (pathname.startsWith("/api/portfolio/")) return handlePortfolioRequest(req, res, dataRoot, contentRoot);
   const requestApiKey = (apiType = "apimart") => String(req.headers["x-canvasflow-api-key"] || parsedUrl.searchParams.get("apiKey") || secretProvider(apiType) || "");
 
   if (await comfyuiServer.handle(req, res, { pathname, dataRoot })) return;
