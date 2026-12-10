@@ -1,7 +1,7 @@
-// AI 绘图节点「估算价格」（2026-11-20）：
+// AI 绘图价格元数据与价格页链接（2026-12-10 移除费用估算）：
 // ①目录价格数据完整性（currency + priceByResolution/pricePerImage/pricePerCall）
 // ②牌价数值回归（agtoken 分档 ¥0.02/0.03/0.04、官渠 ¥0.15、nano ¥0.1；APIMart ext 分档 $）
-// ③aiNodePriceEstimateText 估算行为（vm 切片真实源码）
+// ③价格行只显示服务商链接，不显示预计费用
 // ④APIMart flare/sunburst quality 五档启用 + ext 提交透传 quality（静态断言）
 const test = require("node:test");
 const assert = require("node:assert");
@@ -62,52 +62,20 @@ test("牌价数值回归：agtoken 分档/官渠/nano，APIMart ext 分档", () 
   assert.equal(apimart.midjourney.pricePerCall, 0.0563);
 });
 
-function loadEstimate(catalogs, activeApiType) {
-  const source = fs.readFileSync(path.join(root, "app.js"), "utf8").replace(/\r\n/g, "\n");
-  const start = source.indexOf("function aiNodePriceEstimateText");
-  const end = source.indexOf("function imageModelPricingHtml");
-  assert.ok(start > 0 && end > start, "app.js 中找不到估算函数切片标记");
-  const slice = source.slice(start, end);
-  const context = vm.createContext({
-    window: { CANVASFLOW_MODEL_CATALOG: catalogs },
-    activeApiType: () => activeApiType,
-    Number, String, Math,
-  });
-  // 单个函数声明的切片用括号包裹后是表达式：完成值即函数本身（不会挂到 context 全局）
-  return vm.runInContext(`(${slice}\n)`, context);
+function loadPricing() {
+  const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const slice = source.slice(source.indexOf('function imageModelPricingHtml'), source.indexOf('function aiNodeControls'));
+  return vm.runInNewContext(`(${slice}\n)`, { escapeHtml: value => String(value), activeApiType: () => 'apimart' });
 }
 
-test("估算函数：分辨率分档 × 张数", () => {
-  const catalogs = catalog();
-  const estimate = loadEstimate(catalogs, "agtoken");
-  const flare = catalogs.agtoken.models.find(m => m.id === "gpt-image-2.5-flare");
-  assert.equal(
-    estimate(flare, { _resolution: "2k", _count: 3 }, "agtoken"),
-    "预计约 ¥0.09（2K ¥0.03/张 × 3 张）",
-  );
-  // 张数缺省按 1
-  assert.equal(
-    estimate(flare, { _resolution: "4k" }, "agtoken"),
-    "预计约 ¥0.04（4K ¥0.04/张 × 1 张）",
-  );
-});
-
-test("估算函数：各档同价 / 按次计费 / 无牌价返回空", () => {
-  const catalogs = catalog();
-  const estimate = loadEstimate(catalogs, "agtoken");
-  const nano = catalogs.agtoken.models.find(m => m.id === "nano-banana-2");
-  assert.equal(
-    estimate(nano, { _resolution: "4k", _count: 2 }, "agtoken"),
-    "预计约 ¥0.2（各档同价 ¥0.1/张 × 2 张）",
-  );
-  const mj = catalogs.apimart.models.find(m => m.id === "midjourney");
-  assert.equal(
-    estimate(mj, { _count: 2 }, "apimart"),
-    "预计约 0.1126 积分（按动作默认档 0.0563 积分/次 × 2 次）",
-  );
-  const tokenBilled = catalogs.apimart.models.find(m => m.id === "gpt-image-2.5");
-  assert.equal(estimate(tokenBilled, { _count: 2 }, "apimart"), "");
-  assert.equal(estimate(null, { _count: 2 }, "apimart"), "");
+test('价格行只提供服务商链接，不显示任何预计费用', () => {
+  const pricing = loadPricing();
+  for (const apiType of ['apimart', 'agtoken']) {
+    const html = pricing({ id: 'test', pricingUrl: 'https://apimart.ai/pricing', pricePerImage: 1 }, { _count: 4 }, apiType);
+    assert.match(html, /<a /);
+    assert.doesNotMatch(html, /预计|Estimated|<span>|积分|¥/);
+  }
+  assert.equal(pricing(null, {}, 'apimart'), '');
 });
 
 test("APIMart flare/sunburst 启用 quality 五档，与 agtoken 同款", () => {
@@ -120,11 +88,11 @@ test("APIMart flare/sunburst 启用 quality 五档，与 agtoken 同款", () => 
   }
 });
 
-test("接线：ext 提交透传 quality、价格行挂估算、mc/cr 版本成对", () => {
+test("接线：ext 提交透传 quality、价格行不再估算、mc/cr 版本成对", () => {
   const app = fs.readFileSync(path.join(root, "app.js"), "utf8").replace(/\r\n/g, "\n");
   assert.ok(app.includes("(extVersion && modelSupportsQuality(node._model))"), "ext 分支应按目录声明透传 quality");
-  assert.ok(app.includes("aiNodePriceEstimateText(entry, node, apiType)"), "价格行应挂估算文本");
-  assert.ok(app.includes("function aiNodePriceEstimateText"), "估算函数应存在");
+  assert.ok(!app.includes("aiNodePriceEstimateText"), "估算函数及调用应移除");
+  assert.ok(!app.includes("预计约"), "不再显示预计金额");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(html, /model-catalog\.js\?v=20261210-banana3/);
   assert.match(html, /canvas-runtime\.js\?v=20261210-banana3/);

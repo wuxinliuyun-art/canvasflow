@@ -189,7 +189,7 @@ test("作品集手绘：全部输入沿组内连线可到达 AI 绘图，保留�
   }
 });
 
-test("案例英文：标题、动态数量、价格、语言切换与英文封面同步", () => {
+test("案例英文：标题、动态数量、语言切换与英文封面同步", () => {
   const app = read("app.js");
   const dictionary = app.slice(app.indexOf("const UI_EN ="), app.indexOf("let uiLanguage ="));
   const translation = app.slice(app.indexOf("function translateEnglishString("), app.indexOf("function translateUiTree("));
@@ -201,7 +201,6 @@ test("案例英文：标题、动态数量、价格、语言切换与英文封�
   for (const e of examples) assert.doesNotMatch(harness.translateEnglishString(e.title), /[\u4e00-\u9fff]/, e.title);
   assert.equal(harness.translateEnglishString("作品集手绘 · 3 个节点"), "Portfolio Sketching · 3 nodes");
   assert.equal(harness.translateEnglishString("收纳"), "Collapse");
-  assert.doesNotMatch(harness.translateEnglishString("预计约 ¥0.02（1K ¥0.02/张 × 1 张）"), /[\u4e00-\u9fff]/);
   harness.setLanguage("en");
   assert.match(grid.innerHTML, /Portfolio Sketching/);
   assert.doesNotMatch(grid.innerHTML, /example-card-body|connections/);

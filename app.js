@@ -633,7 +633,6 @@ function translateEnglishString(source) {
   if (UI_EN[source]) return UI_EN[source];
   const rules = [
     [/^(GPT Image [\d.]+ (?:Flare|Sunburst))（(快速|质量)）$/, (_, name, mode) => `${name} (${mode === "快速" ? "fast" : "quality"})`],
-    [/^预计约 (.+)$/, (_, detail) => `Estimated ${detail.replace(/各档同价/g, "all tiers").replace(/按动作默认档/g, "default action tier").replace(/积分/g, "credits").replace(/张/g, "image").replace(/次/g, "call").replace(/（/g, "(").replace(/）/g, ")")}`],
     [/^完成（(.+) 秒）$/, "Completed ($1 s)"],
     [/^删除变量“(.+)”？已有节点会保留快照并标记为失效。$/, 'Delete variable "$1"? Existing nodes will retain a snapshot and be marked invalid.'],
     [/^多节点模板 (\d+)$/, "Multi-node template $1"],
@@ -4945,50 +4944,15 @@ function imageModelOptions(selected) {
   return selectOptions(catalogModels().map(model => [model.id, model.label]), selected);
 }
 
-// 估算价格（2026-11-20 用户要求）：按目录牌价（priceByResolution/pricePerImage/pricePerCall，
-// 见 model-catalog.js 头注释）× 当前分辨率/张数估算；仅展示牌价，不含站点折扣与会员价。
-function aiNodePriceEstimateText(entry, node, apiType = activeApiType()) {
-  if (!entry) return "";
-  const currency = String((window.CANVASFLOW_MODEL_CATALOG || {})[apiType]?.currency || "");
-  const count = Math.max(1, Math.min(4, Number(node?._count) || 1));
-  const unitWord = entry.id === "midjourney" ? "次" : "张";
-  let unit = null;
-  let basis = "";
-  const byResolution = entry.priceByResolution;
-  if (byResolution && typeof byResolution === "object") {
-    const key = String(node?._resolution || "").toLowerCase();
-    if (Number.isFinite(byResolution[key])) {
-      unit = byResolution[key];
-      basis = `${key.toUpperCase()} `;
-    }
-  }
-  if (unit === null && Number.isFinite(entry.pricePerImage)) {
-    unit = entry.pricePerImage;
-    basis = "各档同价 ";
-  }
-  if (unit === null && Number.isFinite(entry.pricePerCall)) {
-    unit = entry.pricePerCall;
-    basis = "按动作默认档 ";
-  }
-  if (unit === null) return "";
-  // 货币符号（$/¥）前置，文字单位（积分）后置：apimart 站点以积分计价展示（1 积分=1 数值，勿写美元）
-  const prefixCurrency = currency === "$" || currency === "¥";
-  const format = value => (prefixCurrency
-    ? `${currency}${Math.round(value * 10000) / 10000}`
-    : `${Math.round(value * 10000) / 10000} ${currency}`.trim());
-  return `预计约 ${format(unit * count)}（${basis}${format(unit)}/${unitWord} × ${count} ${unitWord}）`;
-}
-
 function imageModelPricingHtml(entry, node, apiType = activeApiType()) {
-  const estimate = `<span>${escapeHtml(aiNodePriceEstimateText(entry, node, apiType))}</span>`;
   if (apiType === "agtoken" && entry) {
-    return `<div class="ai-model-pricing">${estimate}<a href="https://agtoken.vip/pricing" target="_blank" rel="noopener noreferrer" title="在 AGToken 模型广场查看对应模型及渠道价格">AGToken · 查看模型广场价格 ↗</a></div>`;
+    return `<div class="ai-model-pricing"><a href="https://agtoken.vip/pricing" target="_blank" rel="noopener noreferrer" title="在 AGToken 模型广场查看对应模型及渠道价格">AGToken · 查看模型广场价格 ↗</a></div>`;
   }
   if (apiType !== "apimart" || !entry?.pricingUrl) return "";
   const hint = entry.id === "gpt-image-2"
     ? "打开后向下查看 gpt-image-2-ext（gpt-image-2）价格表；页面上方为官方版价格。"
     : "查看 APIMart 对应模型价格，以页面当前渠道和规格为准。";
-  return '<div class="ai-model-pricing">' + estimate + '<a href="' + escapeHtml(entry.pricingUrl) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(hint) + '">APIMart · 查看模型广场价格 ↗</a></div>';
+  return '<div class="ai-model-pricing">' + '<a href="' + escapeHtml(entry.pricingUrl) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHtml(hint) + '">APIMart · 查看模型广场价格 ↗</a></div>';
 }
 
 function aiNodeControls(node) {

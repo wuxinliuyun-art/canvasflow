@@ -15,7 +15,7 @@
   const RATIOS_EXT = ["1:1", "auto", "3:2", "2:3", "4:3", "3:4", "5:4", "4:5", "16:9", "9:16", "21:9"];
 
   window.CANVASFLOW_MODEL_CATALOG = {
-    // 绘图价格字段（2026-11-20 估算价格功能，AI 节点价格行显示）：
+    // 绘图价格参考元数据（界面不计算或显示预计费用）：
     //   currency          桶级计价货币符号（apimart "$" / agtoken "¥"）
     //   priceByResolution 分辨率分档牌价（每张；键与 resolutions 字面值一致小写）
     //   pricePerImage     各档同价的每张牌价
