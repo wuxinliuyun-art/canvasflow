@@ -4977,14 +4977,11 @@ normalizeAiNodeSettings(node);
 function banana3Controls(node) {
   const options = node._banana3 || {};
   const fields = [
-    ["thinking", "思考程度", "medium", [["minimal", "最少"], ["medium", "中等"], ["high", "高"]]],
     ["media", "参考图精度", "high", [["low", "低"], ["medium", "中"], ["high", "高"], ["ultra_high", "超高"]]],
     ["background", "背景", "auto", [["auto", "自动"], ["transparent", "透明"], ["opaque", "不透明"]]],
     ["format", "输出格式", "auto", [["auto", "自动"], ["png", "PNG"], ["jpeg", "JPEG"]]],
-    ["search", "联网搜索", "off", [["off", "关闭"], ["web", "网页"], ["images", "网页与图片"]]],
   ];
-  return fields.map(([key, label, fallback, values]) => `<label><span>${label}</span><select data-role="ai-banana3-${key}">${selectOptions(values, options[key] || fallback)}</select></label>`).join("")
-    + '<div class="ai-model-pricing"><span>按实际 Token 结算；搜索另计费。生成张数按独立任务发送（每次 1 张）。透明背景固定 PNG。</span></div>';
+  return fields.map(([key, label, fallback, values]) => `<label><span>${label}</span><select data-role="ai-banana3-${key}">${selectOptions(values, options[key] || fallback)}</select></label>`).join("");
 }
 
 // 仅普通生成：白名单取值，不把其他模型或特殊任务参数带入请求。
@@ -4992,15 +4989,12 @@ function banana3GenerationOptions(node, hasImages) {
   const options = node._banana3 || {};
   const pick = (key, values, fallback) => values.includes(options[key]) ? options[key] : fallback;
   const payload = {
-    thinking_level: pick("thinking", ["minimal", "medium", "high"], "medium"),
     background: pick("background", ["auto", "transparent", "opaque"], "auto"),
   };
   if (hasImages) payload.media_resolution = pick("media", ["low", "medium", "high", "ultra_high"], "high");
   const format = pick("format", ["auto", "png", "jpeg"], "auto");
   if (payload.background === "transparent") payload.output_format = "png";
   else if (format !== "auto") payload.output_format = format;
-  if (["web", "images"].includes(options.search)) payload.google_search = true;
-  if (options.search === "images") payload.google_image_search = true;
   return payload;
 }
 
@@ -12021,7 +12015,7 @@ els.nodes.addEventListener("change", async ev => {
   if (node.type !== "ai-image") return;
   if (role.startsWith("ai-banana3-")) {
     const key = role.slice("ai-banana3-".length);
-    if (["thinking", "media", "background", "format", "search"].includes(key)) {
+    if (["media", "background", "format"].includes(key)) {
       node._banana3 = { ...node._banana3, [key]: ev.target.value };
       pushHistory();
     }
@@ -12048,11 +12042,6 @@ els.nodes.addEventListener("change", async ev => {
     node._mjVersion = ev.target.value; pushHistory();
   } else if (role === "ai-mj-speed") {
     node._mjSpeed = ev.target.value; pushHistory();
-  }
-  if (["ai-resolution", "ai-quality", "ai-size", "ai-count", "ai-mj-speed"].includes(role)) {
-    const pricingElement = ev.target.closest(".node")?.querySelector(".ai-model-pricing");
-    const entry = modelCatalogEntry(node._model);
-    if (pricingElement && entry) pricingElement.outerHTML = imageModelPricingHtml(entry, node);
   }
 });
 

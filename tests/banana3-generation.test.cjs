@@ -21,6 +21,23 @@ load('async function submitGeneration(', 'async function pollTask(');
 load('function queuedGenerationSettings(', '// 队列任务数系数');
 const plain = value => JSON.parse(JSON.stringify(value));
 
+test('Banana 3 仅保留精度、背景、格式选项，价格链接只有一处', () => {
+  const controlsContext = vm.createContext({
+    normalizeAiNodeSettings: () => {}, modelCatalogEntry: () => entry,
+    catalogModels: () => [entry], imageModelOptions: () => '',
+    activeApiType: () => 'apimart', escapeHtml: value => String(value),
+  });
+  const selectStart = source.indexOf('function selectOptions(');
+  vm.runInContext(source.slice(selectStart, source.indexOf('function imageModelOptions(', selectStart)), controlsContext);
+  vm.runInContext(source.slice(source.indexOf('function imageModelPricingHtml('), source.indexOf('function banana3GenerationOptions(')), controlsContext);
+  const html = controlsContext.aiNodeControls({ _model: entry.id, _resolution: '1k', _size: '1:1', _count: 1 });
+  assert.equal((html.match(/查看模型广场价格 ↗/g) || []).length, 1);
+  for (const key of ['media', 'background', 'format']) assert.ok(html.includes(`ai-banana3-${key}`));
+  assert.doesNotMatch(html, /思考程度|联网搜索|ai-banana3-thinking|ai-banana3-search/);
+  // 旧刷新代码会误把提示行替换成第二个价格链接；费用估算移除后无需按分辨率等刷新链接。
+  assert.ok(!source.includes('pricingElement.outerHTML = imageModelPricingHtml'));
+});
+
 test('Banana 3 目录支持 8K、极端比例与 14 张参考图', () => {
   assert.equal(entry.maxImages, 14);
   assert.ok(entry.resolutions.includes('8k'));
@@ -29,17 +46,17 @@ test('Banana 3 目录支持 8K、极端比例与 14 张参考图', () => {
   assert.equal(entry.pricePerImage, undefined);
 });
 
-test('参数默认值、非法值回退与透明 PNG / 图片搜索依赖', () => {
-  assert.deepEqual(plain(context.banana3GenerationOptions({}, false)), { thinking_level: 'medium', background: 'auto' });
+test('参数默认值、透明 PNG 与旧思考/搜索设置不再发送', () => {
+  assert.deepEqual(plain(context.banana3GenerationOptions({}, false)), { background: 'auto' });
   const options = context.banana3GenerationOptions({ _banana3: { thinking: 'low', media: 'ultra_high', background: 'transparent', format: 'jpeg', search: 'images' } }, true);
-  assert.deepEqual(plain(options), { thinking_level: 'medium', media_resolution: 'ultra_high', background: 'transparent', output_format: 'png', google_search: true, google_image_search: true });
+  assert.deepEqual(plain(options), { media_resolution: 'ultra_high', background: 'transparent', output_format: 'png' });
 });
 
 test('排队快照独立保存参数', () => {
-  const node = { _model: entry.id, _banana3: { thinking: 'high' } };
+  const node = { _model: entry.id, _banana3: { background: 'transparent' } };
   const snapshot = context.queuedGenerationSettings(node);
-  node._banana3.thinking = 'minimal';
-  assert.equal(snapshot._banana3.thinking, 'high');
+  node._banana3.background = 'opaque';
+  assert.equal(snapshot._banana3.background, 'transparent');
 });
 
 test('真实提交路径携带新参数、单请求 n=1、参考图上限与旧模型隔离', async () => {
@@ -54,9 +71,9 @@ test('真实提交路径携带新参数、单请求 n=1、参考图上限与旧�
   assert.equal(sent.body.n, 1);
   assert.equal(sent.body.resolution, '8k');
   assert.equal(sent.body.output_format, 'png');
-  assert.equal(sent.body.google_search, true);
-  assert.equal(sent.body.google_image_search, true);
-  assert.equal(sent.body.thinking_level, 'high');
+  assert.equal(sent.body.google_search, undefined);
+  assert.equal(sent.body.google_image_search, undefined);
+  assert.equal(sent.body.thinking_level, undefined);
   assert.equal(sent.body.media_resolution, 'high');
   await assert.rejects(context.submitGeneration('test', Array(15).fill('image'), node), /14/);
   await context.submitGeneration('test', [], { ...node, _model: 'gemini-3.1-flash-image-preview' });
