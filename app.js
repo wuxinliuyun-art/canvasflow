@@ -14576,7 +14576,47 @@ async function addImageNodeFromDataUrl(dataUrl, fileName, mime, toastText = "已
   return node;
 }
 
-async function createNodeFromClipboard(ev) {
+async function pasteCanvasClipboardData(data, anchor = null) {
+  if (!data) return false;
+  const crossCopy = decodeCanvasflowNodesHtml(data.getData("text/html"));
+  if (crossCopy && (crossCopy.nodes.length || crossCopy.edges.length)) {
+    state.clipboard = crossCopy;
+    pasteNodes(crossCopy, anchor);
+    if (desktop) scheduleDesktopAssetMigration();
+    return true;
+  }
+  const hasExternalContent = Array.from(data.items || []).some(item => item.kind === "file") || (data.files && data.files.length > 0) || !!data.getData("text/plain").trim();
+  if (hasExternalContent) return createNodeFromClipboard({ clipboardData: data }, anchor);
+  // Empty or unsupported system clipboard must never resurrect an old node copy.
+  return false;
+}
+
+async function pasteCurrentClipboard(anchor = null) {
+  try {
+    if (!navigator.clipboard?.read) throw new Error("Clipboard read unavailable");
+    const entries = await navigator.clipboard.read();
+    const texts = {};
+    const files = [];
+    for (const entry of entries) {
+      for (const type of ["text/html", "text/plain"]) {
+        if (entry.types.includes(type)) texts[type] = await (await entry.getType(type)).text();
+      }
+      const imageType = entry.types.find(type => /^image\/(png|jpeg|webp|gif)$/i.test(type));
+      if (imageType) files.push(new File([await entry.getType(imageType)], `clipboard_${timestamp()}.${imageType.split("/")[1]}`, { type: imageType }));
+    }
+    const data = {
+      getData: type => texts[type] || "",
+      files,
+      items: files.map(file => ({ kind: "file", type: file.type, getAsFile: () => file })),
+    };
+    if (!await pasteCanvasClipboardData(data, anchor)) toast("剪贴板中没有可粘贴的节点、文字或图片");
+  } catch (error) {
+    console.warn("[画布粘贴] 无法读取系统剪贴板", error);
+    toast("无法读取系统剪贴板，请使用 Ctrl+V 粘贴");
+  }
+}
+
+async function createNodeFromClipboard(ev, pasteAnchor = null) {
   const data = ev.clipboardData;
   if (!data) return false;
   // 文件夹里多选复制:Chromium 把资源管理器复制的文件整体暴露为 kind="file" 的剪贴板项,
@@ -14586,8 +14626,9 @@ async function createNodeFromClipboard(ev) {
     .filter(item => item.kind === "file")
     .map(item => item.getAsFile())
     .filter(isSupportedImageFile);
+  if (!clipboardFiles.length) clipboardFiles.push(...Array.from(data.files || []).filter(isSupportedImageFile));
   if (clipboardFiles.length > 1) {
-    const anchor = currentPasteAnchor();
+    const anchor = pasteAnchor || currentPasteAnchor();
     const cols = Math.min(clipboardFiles.length, 4);
     for (let i = 0; i < clipboardFiles.length; i++) {
       const file = clipboardFiles[i];
@@ -14606,7 +14647,7 @@ async function createNodeFromClipboard(ev) {
   }
   if (clipboardFiles.length === 1) {
     const file = clipboardFiles[0];
-    const anchor = currentPasteAnchor();
+    const anchor = pasteAnchor || currentPasteAnchor();
     const node = addNode("image", anchor.x, anchor.y, false);
     node.image = await fileToDataUrl(file);
     node.fileName = file.name || `clipboard_${timestamp()}.png`;
@@ -14619,7 +14660,7 @@ async function createNodeFromClipboard(ev) {
   }
   const text = data.getData("text/plain");
   if (text && text.trim()) {
-    const anchor = currentPasteAnchor();
+    const anchor = pasteAnchor || currentPasteAnchor();
     const node = addNode("text", anchor.x, anchor.y, false);
     node.text = text;
     pushHistory();
@@ -15087,7 +15128,7 @@ els.viewport.addEventListener("contextmenu", async ev => {
     renderNodes();
   } else if (state.selected.size > 1) {
     const items = [];
-    if (state.clipboard?.nodes?.length) items.push(["粘贴节点", () => pasteNodes(state.clipboard, p)]);
+    items.push(["粘贴节点、文字或图片", () => { void pasteCurrentClipboard(p); }]);
     const canvasMenuGroupIds = [...new Set(state.nodes.filter(node => state.selected.has(node.id) && node.canvasGroupId).map(node => node.canvasGroupId))];
     if (canvasMenuGroupIds.length === 1) items.push(["重命名编组", () => beginCanvasGroupRename(canvasMenuGroupIds[0])], ["取消编组", () => ungroupCanvasSelection()]);
     const hasSelectionConnections = state.edges.some(edge => state.selected.has(edge.from.node) || state.selected.has(edge.to.node));
@@ -15112,7 +15153,7 @@ els.viewport.addEventListener("contextmenu", async ev => {
     showMenu(ev.clientX, ev.clientY, items);
   } else {
     const items = [];
-    if (state.clipboard?.nodes?.length) items.push(["粘贴节点", () => pasteNodes(state.clipboard, p)]);
+    items.push(["粘贴节点、文字或图片", () => { void pasteCurrentClipboard(p); }]);
     const textTemplates = libraryItems("text");
     const imageTemplates = libraryItems("image");
     const multiTemplates = libraryItems("multi");
@@ -15339,8 +15380,6 @@ window.addEventListener("copy", ev => {
 
 window.addEventListener("paste", async ev => {
   const data = ev.clipboardData;
-  const internalNodeCopy = !!data && Array.from(data.types || []).includes("application/x-canvasflow-nodes");
-  const hasExternalContent = !!data && (Array.from(data.items || []).some(item => item.kind === "file" && item.type.startsWith("image/")) || (data.files && data.files.length > 0) || !!data.getData("text/plain").trim());
   if (ev.target === els.composerText && data) {
     const imageItem = Array.from(data.items || []).find(item => item.kind === "file" && item.type.startsWith("image/"));
     if (imageItem) {
@@ -15355,28 +15394,8 @@ window.addEventListener("paste", async ev => {
   }
   if (ev.target.matches("textarea,input,select")) return;
   if (ev.target.closest?.(".canvas-annotation")) return; // 标注编辑中的粘贴走原生行为
-  if (internalNodeCopy && state.clipboard?.nodes?.length) {
-    ev.preventDefault();
-    pasteNodes(state.clipboard);
-    return;
-  }
-  // 其他实例/标签页复制的节点：数据藏在系统剪贴板 text/html 的注释里
-  const crossCopy = decodeCanvasflowNodesHtml(data?.getData("text/html"));
-  if (crossCopy && (crossCopy.nodes.length || crossCopy.edges.length)) {
-    ev.preventDefault();
-    if (!crossCopy.copyId || crossCopy.copyId !== state.clipboard?.copyId) state.clipboard = crossCopy;
-    pasteNodes(state.clipboard);
-    if (desktop) scheduleDesktopAssetMigration();
-    return;
-  }
-  if (hasExternalContent && await createNodeFromClipboard(ev)) {
-    ev.preventDefault();
-    return;
-  }
-  if (state.clipboard?.nodes?.length) {
-    ev.preventDefault();
-    pasteNodes(state.clipboard);
-  }
+  ev.preventDefault();
+  await pasteCanvasClipboardData(data);
 });
 
 function isSupportedImageFile(file) {

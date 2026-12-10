@@ -30,7 +30,7 @@ test("chat thread styles and cache versions ship together", () => {
   assert.match(styles, /\.chat-message\.is-user/);
   assert.match(styles, /\.chat-message-actions/);
   assert.match(index, /styles\.css\?v=20261127-parallelhelp2/);
-  assert.match(index, /app\.js\?v=20261210-banana3medium/);
+  assert.match(index, /app\.js\?v=20261210-clipboard/);
   assert.match(styles, /\.chat-compact-card\s*\{/);
   assert.match(styles, /\.chat-compact-summary\s*\{/);
   assert.doesNotMatch(styles, /chat-compact-card-stats/);
