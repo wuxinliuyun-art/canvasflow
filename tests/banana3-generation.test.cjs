@@ -80,3 +80,24 @@ test('真实提交路径携带新参数、单请求 n=1、参考图上限与旧�
   assert.equal(sent.body.thinking_level, undefined);
   assert.equal(sent.body.google_search, undefined);
 });
+
+test('Banana 3 EXT 独立按张计费，文生图与参考图使用 EXT 参数', async () => {
+  const ext = window.CANVASFLOW_MODEL_CATALOG.apimart.models.find(m => m.id === 'gemini-nano-banana-3-ext');
+  assert.ok(ext.banana3);
+  assert.equal(ext.maxImages, 14);
+  assert.deepEqual(ext.sizes, entry.sizes);
+  assert.deepEqual(plain(ext.priceByResolution), { '1k': 0.012, '2k': 0.014, '4k': 0.018, '8k': 0.02 });
+  let body;
+  context.apiFetch = async (_, init) => {
+    body = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ data: [{ task_id: 'task_ext' }] }) };
+  };
+  const node = { _model: ext.id, _size: '1:8', _resolution: '8k', _count: 2, _banana3: { background: 'transparent' } };
+  assert.equal(await context.submitGeneration('test', [], node), 'task_ext');
+  assert.deepEqual(body, { model: ext.id, prompt: 'test', aspect_ratio: '1:8', resolution: '8K', n: 1, background: 'transparent', output_format: 'png' });
+  const refs = Array(14).fill('data:image/png;base64,AA==');
+  await context.submitGeneration('edit', refs, node);
+  assert.deepEqual(body.image_urls, refs);
+  assert.equal(body.media_resolution, 'medium');
+  await assert.rejects(context.submitGeneration('edit', [...refs, 'extra'], node), /14/);
+});

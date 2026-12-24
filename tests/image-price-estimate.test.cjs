@@ -94,6 +94,6 @@ test("接线：ext 提交透传 quality、价格行不再估算、mc/cr 版本�
   assert.ok(!app.includes("aiNodePriceEstimateText"), "估算函数及调用应移除");
   assert.ok(!app.includes("预计约"), "不再显示预计金额");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /model-catalog\.js\?v=20261210-banana3/);
-  assert.match(html, /canvas-runtime\.js\?v=20261210-banana3/);
+  assert.match(html, /model-catalog\.js\?v=20261224-banana3ext/);
+  assert.match(html, /canvas-runtime\.js\?v=20261224-banana3ext/);
 });

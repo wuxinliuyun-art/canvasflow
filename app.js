@@ -7388,7 +7388,13 @@ async function submitGeneration(prompt, imageUrls, node) {
     resolution: extVersion ? String(node._resolution || "1k").toUpperCase() : node._resolution,
   };
   if (extVersion) payload.version = extVersion;
-  if (node._model === "gemini-nano-banana-3") {
+  const banana3Ext = node._model === "gemini-nano-banana-3-ext";
+  if (node._model === "gemini-nano-banana-3" || banana3Ext) {
+    if (banana3Ext) {
+      payload.aspect_ratio = payload.size;
+      delete payload.size;
+      payload.resolution = String(node._resolution || "1k").toUpperCase();
+    }
     if (imageUrls.length > 14) throw new Error("Nano Banana 3 最多支持 14 张参考图");
     Object.assign(payload, banana3GenerationOptions(node, imageUrls.length > 0));
   }
