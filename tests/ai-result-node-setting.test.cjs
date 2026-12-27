@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 function enqueue(setting, branchCount = 1, count = 1) {
   const node = { id: 'ai1', type: 'ai-image' };
   const queue = { items: [], nextId: 1 };
@@ -11,7 +11,7 @@ function enqueue(setting, branchCount = 1, count = 1) {
     aiTaskQueue: queue,
     splitMultiInputAiNode: () => [node.id], findNode: () => node,
     taskQueueForNode: () => [], queueTaskIsSettled: () => false,
-    refreshAiPrompt() {},
+    refreshAiPrompt() {}, notifyParallelImageTasks() {},
     collectUpstreamForAI: () => ({ texts: ['prompt'], groupTexts: [], groupImages: [], branches: Array.from({length: branchCount}, () => ({texts: ['prompt'], images: []})) }),
     queuedGenerationSettings: () => ({}), isImage25ExtModel: () => false,
     buildAiQueueTasks: (_node, _inputs, resultMode) => Array.from({length: count}, () => ({ resultMode })),

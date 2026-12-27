@@ -64,11 +64,21 @@ test('changing the pen selection never rescopes painted coverage: strokes stay a
   assert.ok(!region.slice(start, end).includes('canvasflow-selection-change'), '选区变化不再触发重算');
 });
 
-test('pen controls share the original toolbar and stay visible in color sessions, with the right panel centered', () => {
+test('pen controls share the left drawing tools and stay visible in color sessions, with the right panel centered', () => {
   const html = read('../index.html'), css = read('../styles.css');
   const dock = html.indexOf('<section class="lightbox-selection-options"');
-  assert.ok(dock > html.indexOf('id="lightboxPaintToolbar"'));
-  assert.ok(dock < html.indexOf('id="lightboxPaintConfirm"'));
+  const left = html.indexOf('id="lightboxPaletteTools"');
+  const canvas = html.indexOf('id="lightboxPaintCanvas"');
+  assert.ok(left > 0 && dock > left && dock < canvas);
+  const tools = html.slice(left, canvas);
+  for (const id of ['PaintPointer','PaintBrush','PaintArrow','PaintRect','PaintEraser','ColorBrush','ColorPicker','RegionHue','PenTool','PaintOptions','PaintSize','PaintColor']) {
+    const key = 'id="lightbox' + id + '"';
+    assert.ok(tools.includes(key), id);
+    assert.equal(html.split(key).length, 2);
+  }
+  const bottom = html.slice(html.indexOf('id="lightboxPaintToolbar"'), html.indexOf('id="lightboxCanvasPicker"'));
+  assert.deepEqual([...bottom.matchAll(/<button id="([^"]+)"/g)].map(m => m[1]), ['lightboxPaintUndo','lightboxImageReset','lightboxPaintCancel','lightboxPaintConfirm']);
+  assert.ok(region.includes('button.closest(".lightbox-selection-options")'));
   assert.doesNotMatch(css, /\.lightbox-selection-options \{[^}]*position: fixed/);
   assert.match(css, /\.lightbox\.is-editing \.lightbox-paint-toolbar \{[^}]*bottom: 24px;/);
   assert.doesNotMatch(css, /\.is-color-editing \.lightbox-paint-toolbar > :not/);

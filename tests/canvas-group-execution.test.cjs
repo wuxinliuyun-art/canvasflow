@@ -4,14 +4,14 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const source = require("./canvas-source.cjs");
 
 function planner(nodes, edges) {
   const start = source.indexOf("function canvasGroupExecutionPlan");
   const end = source.indexOf("\nfunction waitForGroupQueueTasks", start);
   const context = {
     state: { nodes, edges },
-    CANVAS_GROUP_RUNNABLE_TYPES: new Set(["ai-image", "ai-video", "angle-image", "browser-image", "chat", "local-sd", "tool-node"]),
+    NODE_TYPES: require("./canvas-fixtures.cjs").nodeTypes(),
     canvasGroupMembers: id => nodes.filter(node => node.canvasGroupId === id),
     findNode: id => nodes.find(node => node.id === id),
   };
@@ -47,7 +47,7 @@ test("group execution rejects cycles", () => {
 });
 
 test("group stop cancels unsent tasks and AI image execution clears old output", () => {
-  assert.match(source, /node\.generatedImage = null; delete node\.generatedAssetId; node\.outputPath = "";[\s\S]*enqueueAiNode\(node\.id, "node-preview"\)/);
+  assert.match(source, /node\.generatedImage = null; delete node\.generatedAssetId; node\.outputPath = "";[\s\S]*enqueueAiNode\(id, "node-preview"\)/);
   assert.match(source, /task\.groupRunId === run\.id && task\.status === "waiting"[\s\S]*task\.status = "cancelled"/);
   assert.match(source, /task\.groupRunId[\s\S]*\.stopped[\s\S]*task\.status = "cancelled"/);
 });
@@ -67,12 +67,13 @@ test("group frame exposes run and stop controls", () => {
 
 function runHarness(nodes, pages, hooks) {
   const start = source.indexOf("function resolveGroupNodeForStep");
-  const end = source.indexOf("\n// 笔刷类工具", start);
+  const end = source.indexOf("\n}",source.indexOf("function stopCanvasGroup(",start))+2;
+
   const timers = [];
   const context = {
     state: { nodes, pages, edges: [] },
     console,
-    CANVAS_GROUP_RUNNABLE_TYPES: new Set(["ai-image", "ai-video", "angle-image", "browser-image", "chat", "local-sd", "tool-node"]),
+    NODE_TYPES: require("./canvas-fixtures.cjs").nodeTypes(),
     canvasGroupMembers: id => nodes.filter(node => node.canvasGroupId === id),
     findNode: id => nodes.find(node => node.id === id),
     renderNodes: () => {},
@@ -91,6 +92,7 @@ function runHarness(nodes, pages, hooks) {
     setInterval: (fn) => { const t = setInterval(fn, 30); timers.push(t); return t; },
     clearInterval: t => clearInterval(t),
   };
+  context.NODE_TYPES = require("./canvas-fixtures.cjs").nodeTypes(context);
   context.clearInterval = context.window.clearInterval; // 切片内是裸 clearInterval，按上下文解析
   vm.createContext(context);
   vm.runInContext(`${source.slice(start, end)}\nthis.runCanvasGroupNode = runCanvasGroupNode;`, context);

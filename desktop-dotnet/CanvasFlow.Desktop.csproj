@@ -39,6 +39,71 @@
     <Content Include="..\modules\local-sd.js" Link="modules\local-sd.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\modules\fill-selection.js" Link="modules\fill-selection.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\modules\manual-matting.js" Link="modules\manual-matting.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ui\dialogs.js" Link="modules\ui\dialogs.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ui\shared.js" Link="modules\ui\shared.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ui\menus.js" Link="modules\ui\menus.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ui\settings.js" Link="modules\ui\settings.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\core\state.js" Link="modules\core\state.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\core\history.js" Link="modules\core\history.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\core\storage.js" Link="modules\core\storage.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\registry.js" Link="modules\nodes\registry.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\palette.js" Link="modules\nodes\palette.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\text.js" Link="modules\nodes\text.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\chat.js" Link="modules\nodes\chat.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\browser.js" Link="modules\nodes\browser.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\image.js" Link="modules\nodes\image.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\ai-image.js" Link="modules\nodes\ai-image.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\ai-video.js" Link="modules\nodes\ai-video.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\angle.js" Link="modules\nodes\angle.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\screenshot.js" Link="modules\nodes\screenshot.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\tools.js" Link="modules\nodes\tools.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\nodes\inputs.js" Link="modules\nodes\inputs.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\models.js" Link="modules\ai\models.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\references.js" Link="modules\ai\references.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\providers\agtoken.js" Link="modules\ai\providers\agtoken.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\providers\apimart.js" Link="modules\ai\providers\apimart.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\service.js" Link="modules\ai\service.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\queue.js" Link="modules\ai\queue.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\results.js" Link="modules\ai\results.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\generation.js" Link="modules\ai\generation.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\video.js" Link="modules\ai\video.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ai\settings.js" Link="modules\ai\settings.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\annotations.js" Link="modules\editor\annotations.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\session.js" Link="modules\editor\session.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\paint.js" Link="modules\editor\paint.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\selection.js" Link="modules\editor\selection.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\canvas-bridge.js" Link="modules\editor\canvas-bridge.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\history.js" Link="modules\editor\history.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\fill.js" Link="modules\editor\fill.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\bindings.js" Link="modules\editor\bindings.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\palette.js" Link="modules\editor\palette.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\editor\palette-extraction.js" Link="modules\editor\palette-extraction.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\library.js" Link="modules\features\library.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\variables.js" Link="modules\features\variables.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\templates.js" Link="modules\features\templates.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\projects.js" Link="modules\features\projects.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\examples.js" Link="modules\features\examples.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\onboarding.js" Link="modules\features\onboarding.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\mcp.js" Link="modules\features\mcp.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\assets.js" Link="modules\features\assets.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\folder-import.js" Link="modules\features\folder-import.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\features\project-files.js" Link="modules\features\project-files.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\drag.js" Link="modules\canvas\drag.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\layout.js" Link="modules\canvas\layout.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\groups.js" Link="modules\canvas\groups.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\commands.js" Link="modules\canvas\commands.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\clipboard.js" Link="modules\canvas\clipboard.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\edges.js" Link="modules\canvas\edges.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\render.js" Link="modules\canvas\render.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\minimap.js" Link="modules\canvas\minimap.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\annotations.js" Link="modules\canvas\annotations.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\node-events.js" Link="modules\canvas\node-events.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas\group-run.js" Link="modules\canvas\group-run.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\canvas-edges.js" Link="modules\canvas-edges.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\node-images.js" Link="modules\node-images.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\screenshot.js" Link="modules\screenshot.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\ui-language.js" Link="modules\ui-language.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\modules\book-studio.js" Link="modules\book-studio.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\modules\region-hue.js" Link="modules\region-hue.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\modules\image-annotations.js" Link="modules\image-annotations.js" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\modules\canvas-examples.js" Link="modules\canvas-examples.js" CopyToPublishDirectory="PreserveNewest" />
@@ -47,7 +112,8 @@
     <Content Include="..\LICENSE" Link="LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\assets\canvasflow-logo.png" Link="assets\canvasflow-logo.png" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\assets\browser-extension-help\*.png" LinkBase="assets\browser-extension-help\" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="..\assets\examples\*.*" LinkBase="assets\examples\" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\assets\examples\ex_canvas*.*" LinkBase="assets\examples\" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\assets\examples\thumbnails\*.*" LinkBase="assets\examples\thumbnails\" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\builtin-templates\**\*.*" LinkBase="builtin-templates\" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\cep-panel\**\*.*" Exclude="..\cep-panel\*.bat;..\cep-panel\*.md" LinkBase="cep-panel\" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\uxp-panel\**\*.*" LinkBase="uxp-panel\" CopyToPublishDirectory="PreserveNewest" />

@@ -43,9 +43,7 @@ async function openImageRegionMatting(node) {
   try {
     const dataUrl = await resolveNodeImageDataUrl(node);
     if (!dataUrl) throw new Error("该节点没有可用图片");
-    const image = new Image();
-    image.src = dataUrl;
-    await image.decode();
+    const image = await decodeHtmlImage(dataUrl);
     if (state.activePageId !== pageId || !findNode(node.id)) return;
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;

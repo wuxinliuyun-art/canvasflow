@@ -4,7 +4,7 @@ const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const source = require("./canvas-source.cjs");
 const start = source.indexOf("let builtinLineArtSessionPromise");
 const end = source.indexOf("async function prepareLightboxLineArtSource", start);
 // 切片含多个顶层声明，不能用 (${slice}) 括号包裹，直接 runInNewContext

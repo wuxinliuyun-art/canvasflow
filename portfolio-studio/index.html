@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio Studio · 工业设计作品集生成</title>
+  <link rel="stylesheet" href="styles.css?v=20261126-usage23222-pain">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Portfolio Studio<span class="brand-sub">工业设计作品集生成</span></div>
+    <nav class="tabs" id="tabs" aria-label="功能切换">
+      <button class="tab" data-tab="settings" type="button">设置</button>
+      <button class="tab" data-tab="refs" type="button">参考图库</button>
+      <button class="tab" data-tab="research" type="button">调研</button>
+      <button class="tab" data-tab="portfolio" type="button">作品集</button>
+      <button class="tab" data-tab="preview" type="button">预览导出</button>
+    </nav>
+    <div class="topbar-right">
+      <span id="save-indicator" class="save-indicator" aria-live="polite"></span>
+      <span id="service-dot" class="service-dot" title="CanvasFlow 服务状态"></span>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="view" id="view-settings" hidden></section>
+    <section class="view" id="view-refs" hidden></section>
+    <section class="view" id="view-research" hidden></section>
+    <section class="view" id="view-portfolio" hidden></section>
+    <section class="view" id="view-preview" hidden></section>
+  </main>
+
+  <div id="modal-root" hidden></div>
+  <div id="toast" class="toast" hidden aria-live="polite"></div>
+
+  <script src="model-catalog.js?v=20261126-usage23222-pain"></script>
+  <script src="research-templates.js?v=20261126-usage23222-pain"></script>
+  <script src="prompt-templates.js?v=20261126-usage23222-pain"></script>
+  <script src="app.js?v=20261126-usage23222-pain"></script>
+</body>
+</html>

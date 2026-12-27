@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const { createColorToolHistory } = require('../modules/region-hue.js');
 
 function editor() {
@@ -18,9 +18,7 @@ function editor() {
     markLightboxFillLayerDirty() {}, updateLightboxPaintDisplaySize() {}, commitLightboxLastFill() {}
   };
   context.cloneLightboxPlacedImage = value => value ? { ...value } : context.lightboxPlacedImage ? { ...context.lightboxPlacedImage } : null;
-  const start = source.indexOf('function updateLightboxPaintUndo()');
-  const end = source.indexOf('function cloneLightboxPlacedImage(', start);
-  vm.runInNewContext(source.slice(start, end), context);
+  vm.runInNewContext(fs.readFileSync(require.resolve("../modules/editor/history.js"),"utf8"), context);
   return context;
 }
 
@@ -74,7 +72,7 @@ test('picker auto-collects a color, creates a palette when missing and deduplica
     renderEditorPalette() {}, refreshPalettes() {}
   };
   const start = source.indexOf('function collectPickedEditorColor(');
-  const end = source.indexOf('document.addEventListener("change"', start);
+  const end = source.indexOf('function bindPaletteToggle(', start);
   vm.runInNewContext(source.slice(start, end), context);
   context.collectPickedEditorColor('#aabbcc');
   assert.equal(palette.colors.length, 1); assert.equal(palette.colors[0].hex, '#AABBCC');

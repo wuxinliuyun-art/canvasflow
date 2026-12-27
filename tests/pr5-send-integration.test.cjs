@@ -1,4 +1,4 @@
-// PR-5 发送链路集成模拟测试：vm 切片 runQueuedAiTask 的真实发送准备区，
+// PR-5 发送链路集成模拟测试：vm 切片 submitQueuedImage 的真实发送准备区，
 // mock submitGeneration / materializeReferenceImage / createLocatorImage，绝不发起真实生图请求。
 // 覆盖计划 P3 的 22 个必须场景（编号见各 test 名称）。
 const { test } = require('node:test');
@@ -7,10 +7,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const annotations = require('../modules/image-annotations.js');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
-const SLICE_START = 'const taskImages = task.orderedImages';
-const SLICE_END = 'task.status = "generating";';
+const SLICE_START = "async function submitQueuedImage(";
+const SLICE_END = "async function runQueuedAiTask(";
 
 function buildHarness(task, { locatorOk = true, materializeOk = true, warnings = [], modelLimit = 16 } = {}) {
   const start = source.indexOf(SLICE_START);
@@ -46,8 +46,7 @@ function buildHarness(task, { locatorOk = true, materializeOk = true, warnings =
     },
     refreshQueuedNodeProgress() {}, renderTaskQueue() {}, notifyScreenshotTask() {},
   };
-  // 切片止于 "task.status" 之前，此时 else 分支尚未闭合，包装器补一个 '}'
-  const runner = vm.runInNewContext(`(async () => {\nlet imageUrls;\n${slice}\n} /* 补闭 else 分支 */\nreturn { imageUrls };\n})()`, context);
+  const runner = vm.runInNewContext(slice + "\nsubmitQueuedImage(task).then(imageUrls => ({ imageUrls }))", context);
   return { runner, submitted, context };
 }
 
@@ -386,8 +385,8 @@ test('22 批注逻辑不触碰任务拆分与分支语义', () => {
   const buildStart = source.indexOf('function buildAiQueueTasks');
   const buildBlock = source.slice(buildStart, source.indexOf('\nfunction ', buildStart + 10));
   assert.ok(!buildBlock.includes('CanvasFlowImageAnnotations'), 'buildAiQueueTasks must not run annotation logic');
-  // 发送变换只存在于 runQueuedAiTask
-  const runStart = source.indexOf('async function runQueuedAiTask');
+  // 发送变换只存在于 submitQueuedImage
+  const runStart = source.indexOf(SLICE_START);
   const runBlock = source.slice(runStart, source.indexOf('\nasync function ', runStart + 10));
   assert.equal((runBlock.match(/prepareSubmission/g) || []).length, 1);
   // 灯箱箭头标注已整体删除（2026-11-07）：源码不得再有总闸门与渲染调用；hasColorArrowNotes 数据消费保留

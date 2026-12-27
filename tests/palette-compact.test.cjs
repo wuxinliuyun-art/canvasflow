@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-const source = read('app.js').replace(/\r\n/g, '\n');
+const source = require("./canvas-source.cjs").replace(/\r\n/g, '\n');
 
 test('palette header contains the title and mode controls without collapse behavior', () => {
   assert.doesNotMatch(read('index.html'), /editorPaletteToggle/);
@@ -27,9 +27,10 @@ test('color details omit HEX and preserve correct RGB / CMYK values including pu
 });
 
 test('right clicking a color suppresses the native menu and copies only that HEX', async () => {
-  const start = source.indexOf('document.addEventListener("contextmenu", event => {\n  const button = event.target.closest(\'.palette-widget button[data-color]\');');
+  const start = source.indexOf('document.addEventListener("contextmenu", event => {\n    const button = event.target.closest(\'.palette-widget button[data-color]\');');
   assert.ok(start >= 0);
-  const end = source.indexOf('document.getElementById("editorPalette").addEventListener("dragstart"', start);
+  const end = source.indexOf('}, true);', start) + '}, true);'.length;
+  assert.ok(end > start);
   let handler;
   const copied = [];
   vm.runInNewContext(source.slice(start, end), {

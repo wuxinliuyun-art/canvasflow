@@ -10,7 +10,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const imageModule = fs.readFileSync(require.resolve("../modules/node-images.js"), "utf8");
+const source = require("./canvas-source.cjs");
 
 function slice(startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -50,7 +51,7 @@ test('复制 AI 绘图节点：生成结果图保留，运行态清零', () => {
 });
 
 function buildCaptureHarness(nodes) {
-  const code = slice('function clearGeneratedTemplateState(', 'async function saveSelectionAsMultiNodeTemplate(');
+  const code = imageModule;
   const imageFiles = [];
   const uploads = [];
   const context = {
@@ -105,12 +106,12 @@ test('保存自定义组件：没有结果图的 AI 节点不带 templateGenerat
 });
 
 function buildHydrateHarness(nodes, imageFiles) {
-  const code = slice('async function hydrateMultiTemplateImages(', 'async function createNodesFromMultiTemplate(');
+  const code = imageModule;
   const externalized = [];
   const context = {
     console,
     fetch: async () => ({ ok: true, blob: async () => 'BLOB' }),
-    blobToBase64: async () => 'data:image/png;base64,RESTORED',
+    fileToDataUrl: async () => 'data:image/png;base64,RESTORED',
     customMaterialImageUrl: fileName => `http://local/material/${fileName}`,
     externalizeImageField: async (holder, field, assetField) => { externalized.push({ field, assetField, holder }); return true; },
   };

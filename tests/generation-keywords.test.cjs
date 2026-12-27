@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const app = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const app = require("./canvas-source.cjs");
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j6l8AAAAASUVORK5CYII=';
 function fixture() {
   const notices = [], created = [], stored = [];
@@ -14,9 +14,12 @@ function fixture() {
     addNode: () => { const node = { id: 'text-1' }; created.push(node); return node; },
     pushHistory() {}, render() {} };
   vm.createContext(c);
+  require("./canvas-fixtures.cjs").loadCommands(c);
+  vm.runInContext(app.slice(app.indexOf("function dataUrlToBytes("),app.indexOf("function escapeHtml(")), c);
+  require('./canvas-fixtures.cjs').loadEdges(c);
   vm.runInContext(app.slice(app.indexOf('const PNG_SIGNATURE ='), app.indexOf('// 勾选"以项目名称创建文件夹导出"')), c);
   vm.runInContext(app.slice(app.indexOf('async function externalizeImageField('), app.indexOf('async function migrateNodeAssets(')), c);
-  vm.runInContext(app.slice(app.indexOf('async function resolveNodeImageDataUrl('), app.indexOf('els.viewport.addEventListener("contextmenu"')), c);
+  vm.runInContext(app.slice(app.indexOf('async function resolveNodeImageDataUrl('), app.indexOf('bindCanvasContextMenu();')), c);
   return { c, notices, created, stored };
 }
 

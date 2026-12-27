@@ -9,15 +9,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 const SLICE_START = 'async function createNodeFromClipboard(';
-const SLICE_END = '\nasync function copyTextValue';
+const SLICE_END = "\n}";
 
 function buildHarness() {
   const start = source.indexOf(SLICE_START);
   assert.ok(start > 0, 'slice start marker not found');
-  const end = source.indexOf(SLICE_END, start);
+  const end = source.indexOf(SLICE_END, source.indexOf("function addImageFilesInGrid(",start))+2;
   assert.ok(end > start, 'slice end marker not found');
   const clipSlice = source.slice(start, end);
   const filterStart = source.indexOf('function isSupportedImageFile(');
@@ -41,9 +41,10 @@ function buildHarness() {
     NODE_HEIGHT: 160,
   };
   vm.createContext(context);
+  require("./canvas-fixtures.cjs").loadCommands(context);
   vm.runInContext(filterSlice, context);
   context.isSupportedImageFile = context.isSupportedImageFile || vm.runInContext('isSupportedImageFile', context);
-  const run = vm.runInContext(`(${clipSlice})`, context);
+  const run = vm.runInContext(clipSlice + "\ncreateNodeFromClipboard", context);
   return { run, created, historyPushes, toasts };
 }
 
@@ -105,5 +106,5 @@ test('单张粘贴保持原单节点路径;纯文本仍创建文字节点', asyn
 
 test('静态接线:粘贴入口认识 data.files,旧的单张 items.find 模式不得回流', () => {
   assert.match(source, /\(data\.files && data\.files\.length > 0\)/, 'hasExternalContent 必须包含 data.files 判定');
-  assert.doesNotMatch(source.slice(source.indexOf(SLICE_START), source.indexOf(SLICE_END)), /items\.find\(item => item\.kind === "file"/, '不得退回只取第一张的 items.find 模式');
+  assert.doesNotMatch(source.slice(source.indexOf(SLICE_START), source.indexOf(SLICE_END,source.indexOf(SLICE_START))), /items\.find\(item => item\.kind === "file"/, '不得退回只取第一张的 items.find 模式');
 });

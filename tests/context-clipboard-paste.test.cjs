@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 function harness(read) {
   const nodes = [], external = [], messages = [];
   const context = vm.createContext({
@@ -50,9 +50,17 @@ test('空剪贴板、无关 HTML 和权限失败均不复活旧节点', async ()
   }
 });
 test('Ctrl+V 与右键调用同一个数据处理函数；菜单不依赖过期节点缓存', () => {
-  const listener = source.slice(source.indexOf('window.addEventListener("paste", async ev => {'), source.indexOf('function isSupportedImageFile('));
+  const listener = source.slice(source.indexOf('window.addEventListener("paste", async ev => {'), source.indexOf('function droppedVideoFile('));
   assert.match(listener, /await pasteCanvasClipboardData\(data\)/);
   assert.doesNotMatch(listener, /pasteNodes\(state.clipboard/);
   assert.equal((source.match(/void pasteCurrentClipboard\(p\)/g) || []).length, 2);
   assert.ok(!source.includes('if (state.clipboard?.nodes?.length) items.push(["粘贴节点"'));
+});
+
+test('空白画布与教程复用菜单，粘贴项调用系统剪贴板', () => {
+  const menu = source.slice(source.indexOf('function blankCanvasMenuItems('), source.indexOf('function toolMenuItems('));
+  assert.match(menu, /void pasteCurrentClipboard\(p\)/);
+  assert.match(menu, /添加AI绘图节点/);
+  assert.match(source, /showMenu\(ev.clientX, ev.clientY, blankCanvasMenuItems\(p\)\)/);
+  assert.match(source, /showMenu\(x, y, blankCanvasMenuItems\(position\)\)/);
 });

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 function slice(startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -17,13 +17,13 @@ function slice(startMarker, endMarker) {
 const GROUP_CODE = slice('const CANVAS_GROUP_PAD_X', 'function ungroupNode(');
 const MOUSEDOWN_CODE = slice('els.viewport.addEventListener("mousedown"', 'window.addEventListener("mousemove"');
 const MOUSEMOVE_CODE = slice('window.addEventListener("mousemove"', 'window.addEventListener("mouseup"');
-const MOUSEUP_CODE = slice('window.addEventListener("mouseup"', 'function findNearbyInputNode(');
-const DELETE_CODE = slice('function deleteNodes(', 'const CLIPBOARD_NODES_HTML_MARK');
+const MOUSEUP_CODE = slice('window.addEventListener("mouseup"', '\n}');
+const DELETE_CODE = slice('function deleteNodes(', 'function toggleDisabled(');
 const COPY_CODE = slice('async function copySelection(', 'function cloneNodeForClipboard(');
 // 旧线 v2.7.8 合并后 stripCopiedImage 已统一进 cloneNodeForClipboard（重置语义经 walkNodes 覆盖编组内嵌套节点）
 const STRIP_CODE = slice('function cloneNodeForClipboard(', 'function rekeyContainedGraph(');
 const REKEY_CODE = slice('function rekeyContainedGraph(', 'function pasteNodes(');
-const PASTE_CODE = slice('function pasteNodes(', 'function addEdge(');
+const PASTE_CODE = slice('function pasteNodes(', 'async function pasteCanvasClipboardData(');
 const CLONE_CODE = slice('function cloneData(', 'function currentPage(');
 const RESTORE_CODE = (() => {
   const region = slice('function restoreData(', 'function inferNext(');
@@ -79,6 +79,7 @@ function makeContext(state, extra = {}) {
     edgeDropArmed: false,
     edgeDropTargetId: '',
     NODE_RELEASE_HOLD_MS: 500,
+    NODE_TYPES: require("./canvas-fixtures.cjs").nodeTypes(),
     NODE_WIDTH,
     NODE_HEIGHT,
     AI_NODE_HEIGHT: 300,
@@ -140,6 +141,7 @@ function makeContext(state, extra = {}) {
   };
   context.__listeners = listeners;
   context.__viewportListeners = viewportListeners;
+  require("./canvas-fixtures.cjs").loadCommands(context);
   return context;
 }
 
@@ -492,6 +494,7 @@ test('未编组节点之间没有碰撞约束，可直接重叠', () => {
 // ── 复制 / 粘贴 / 删除 ──────────────────────────────────────────────────────
 
 function loadClipboardLogic(context) {
+  require('./canvas-fixtures.cjs').loadEdges(context);
   loadGroupLogic(context);
   // 合并后 copySelection 走 async 原生剪贴板写入:桩掉浏览器剪贴板面,只验证 state.clipboard 载荷
   context.navigator = { clipboard: { write: async () => {} } };

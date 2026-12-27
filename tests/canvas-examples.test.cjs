@@ -28,7 +28,11 @@ test("生成模块：每个案例是带名字的编组，节点/连线/三表形
       assert.ok(!(node.generating) && !node.taskId && node.outputPath === undefined && !node.chatMessages,
         `案例「${example.title}」不得携带运行态字段（${node.type}）`);
       for (const field of ["image", "generatedImage"]) {
-        if (node[field]) assert.match(String(node[field]), /^data:image\//, `案例「${example.title}」${field} 应为内嵌 dataURL`);
+        if (!node[field]) continue;
+        const file = node[field];
+        assert.match(file, /^assets\/examples\/thumbnails\/[a-f0-9]{64}\.(webp|png|jpeg|jpg)$/);
+        const hash = require("node:crypto").createHash("sha256").update(fs.readFileSync(path.join(root,file))).digest("hex");
+        assert.equal(path.parse(file).name, hash);
       }
     }
     for (const edge of example.edges || []) {
@@ -42,7 +46,7 @@ test("生成模块：每个案例是带名字的编组，节点/连线/三表形
 });
 
 test("运行时接线：面板开关/渲染/插入/预览与 DOM 就位", () => {
-  const app = read("app.js");
+  const app = require("./canvas-source.cjs");
   const html = read("index.html");
   for (const name of ["setExamplesPanelOpen", "renderExamplesPanel", "addCanvasExample", "drawExamplePreview", "exampleViewportAnchor"]) {
     assert.match(app, new RegExp(`function ${name}\\(`), `app.js 缺少 ${name}`);
@@ -190,10 +194,10 @@ test("作品集手绘：全部输入沿组内连线可到达 AI 绘图，保留�
 });
 
 test("案例英文：标题、动态数量、语言切换与英文封面同步", () => {
-  const app = read("app.js");
+  const app = read("modules/ui-language.js") + "\n" + require("./canvas-source.cjs");
   const dictionary = app.slice(app.indexOf("const UI_EN ="), app.indexOf("let uiLanguage ="));
   const translation = app.slice(app.indexOf("function translateEnglishString("), app.indexOf("function translateUiTree("));
-  const render = app.slice(app.indexOf("function renderExamplesPanel("), app.indexOf('\n$("settingsBtn").onclick', app.indexOf("function renderExamplesPanel(")));
+  const render = require("./canvas-fixtures.cjs").functions("renderExamplesPanel");
   const grid = { innerHTML: "", querySelectorAll: () => [] };
   const searchInput = { value: "" };
   const examples = loadExamplesModule();
@@ -203,9 +207,17 @@ test("案例英文：标题、动态数量、语言切换与英文封面同步",
   assert.equal(harness.translateEnglishString("收纳"), "Collapse");
   harness.setLanguage("en");
   assert.match(grid.innerHTML, /Portfolio Sketching/);
+  assert.match(grid.innerHTML, /clip-path="url\(#color-example-nodes\)"/);
+  const cardTitles = () => Array.from(grid.innerHTML.matchAll(/data-example-index="(\d+)"/g), m => examples[Number(m[1])].title);
+  const order = cardTitles();
+  assert.equal(new Set(order).size, examples.length);
+  for (const [first, second] of [["作品集手绘","作品集自我介绍页"], ["根据意向图生成新造型","意向图生成效果图并修改细节"], ["草图转线稿","线稿上色"], ["材质修改","材质改成指定颜色"]]) {
+    assert.equal(order.indexOf(second), order.indexOf(first) + 1);
+  }
   assert.doesNotMatch(grid.innerHTML, /example-card-body|connections/);
   assert.match(grid.innerHTML, /ex_canvas-group20\.en\.png/);
   harness.setLanguage("zh-CN");
+  assert.deepEqual(cardTitles(), order);
   assert.match(grid.innerHTML, /作品集手绘/);
   assert.doesNotMatch(grid.innerHTML, /\.en\.png/);
   searchInput.value = "  PORTFOLIO sketching  ";
@@ -229,4 +241,64 @@ test("案例英文：标题、动态数量、语言切换与英文封面同步",
     const digest = require("node:crypto").createHash("sha256").update(fs.readFileSync(path.join(root, file))).digest("hex").slice(0, 12);
     assert.equal(query, `v=${digest}`);
   }
+});
+
+test("全部案例只使用缩略图，双击不读作者素材，换图和重新生成后恢复大图", async () => {
+  const app=require("./canvas-source.cjs");
+  const section=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
+  const ctx={
+    state:{activePageId:"empty"}, window:{crypto:require("node:crypto").webcrypto}, desktop:null,
+    fetch:async file=>file.startsWith("data:") ? fetch(file) : {ok:true,blob:async()=>new Blob([fs.readFileSync(path.join(root,file))],{type:"image/webp"})},
+    fileToDataUrl:async blob=>"data:image/webp;base64,"+Buffer.from(await blob.arrayBuffer()).toString("base64"),
+    pasteNodes:data=>ctx.inserted=data,exampleViewportAnchor(){},setExamplesPanelOpen(){},
+    toast:message=>ctx.message=message,showLightbox:images=>ctx.view=images
+  };
+  require("node:vm").runInNewContext([
+    section("async function addCanvasExample(", "// 卡片无截图封面"),
+    section("const examplePreviewNotice =", "function exampleViewportAnchor("),
+    require("./canvas-fixtures.cjs").functions("showNodeLightbox"),
+    section("async function materializeReferenceImage(", "function markNodeAssetIssue("),
+    section("async function externalizeImageField(", "async function migrateNodeAssets(")
+  ].join("\n"),ctx);
+  const examples=ctx.window.CANVASFLOW_EXAMPLES=loadExamplesModule();
+  let checked=0;
+  for(const example of examples){
+    assert.equal(example.originals,undefined);
+    const snapshot=JSON.stringify(example);
+    ctx.inserted=null;
+    await ctx.addCanvasExample(example);
+    assert.equal(ctx.inserted.edges.length,example.edges.length);
+    assert.equal(JSON.stringify(example),snapshot);
+    if(["材质修改","材质改成指定颜色"].includes(example.title)){
+      assert.deepEqual(Array.from(ctx.inserted.nodes).sort((a,b)=>a.x-b.x).map(n=>n.type),["text","image","image","ai-image"]);
+      assert.equal(ctx.inserted.edges.length,3);
+      if(example.title==="材质修改")assert.equal(ctx.inserted.nodes.find(n=>n.type==="text").text,"将第一张图的材质改为第二张图材质效果");
+    }
+    for(const node of ctx.inserted.nodes){
+      const field=node.type==="image"?"image":"generatedImage";
+      if(!node[field])continue;
+      assert.equal(node.imageAssetId || node.generatedAssetId,undefined);
+      assert.match(node[field],/^data:image\/webp/);
+      ctx.view=null;ctx.message="";
+      ctx.desktop={storeImage:()=>assert.fail("案例缩略图不得存入原图库")};
+      assert.equal(await ctx.externalizeImageField(node,field,"assetId"),false);
+      await ctx.showNodeLightbox(node);
+      assert.equal(ctx.message,"为减少案例文件体积，不支持双击查看大图。");
+      assert.equal(ctx.view,null);
+      if(!checked){
+        ctx.desktop=null;
+        await ctx.showNodeLightbox({...node,examplePreviews:null,imageAssetId:"missing",generatedAssetId:"missing"});
+        assert.equal(ctx.message,"为减少案例文件体积，不支持双击查看大图。");
+      }
+      node[field]="data:image/png;base64,AAAA";
+      await ctx.showNodeLightbox(node);
+      assert.equal(ctx.view[0],node[field]);
+      checked++;
+    }
+  }
+  assert.ok(checked>=32);
+  ctx.fetch=async()=>({ok:false});ctx.inserted=null;
+  ctx.console={warn(){}};
+  await ctx.addCanvasExample(examples[0]);
+  assert.equal(ctx.inserted,null);
 });

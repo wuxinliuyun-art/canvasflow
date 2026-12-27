@@ -3,9 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const start = source.indexOf('async function prepareLightboxLineArtSource(');
-const end = source.indexOf('document.getElementById("lightboxLineArtBtn")', start);
+const end = source.indexOf('function bindLineArt(', start);
 
 function harness(options = {}) {
   const calls = [];
@@ -26,7 +26,7 @@ function harness(options = {}) {
       async decode() { if (options.decodeError) throw Error('bad image'); }
     }
   };
-  vm.runInNewContext(`${source.slice(start, end)}\nthis.prepare = prepareLightboxLineArtSource;`, context);
+  vm.runInNewContext(`${require("./canvas-fixtures.cjs").functions("decodeHtmlImage")}\n${source.slice(start, end)}\nthis.prepare = prepareLightboxLineArtSource;`, context);
   return { prepare: context.prepare, calls };
 }
 

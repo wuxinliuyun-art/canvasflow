@@ -37,16 +37,30 @@ internal static class ScreenCaptureService
         return bitmap;
     }
 
+    // 预览和截图共用物理像素坐标，含副屏负坐标及缩放校验。
+    public static Rectangle RegionBounds(SavedScreenRegion region)
+    {
+        var screen = ResolveScreen(region) ?? throw new InvalidOperationException("屏幕或缩放已改变，请点击“截图”重新框选。");
+        var bounds = screen.Bounds;
+        var x = Math.Clamp((int)Math.Round(region.LeftRatio * bounds.Width), 0, bounds.Width - 1);
+        var y = Math.Clamp((int)Math.Round(region.TopRatio * bounds.Height), 0, bounds.Height - 1);
+        var width = Math.Clamp((int)Math.Round(region.WidthRatio * bounds.Width), 1, bounds.Width - x);
+        var height = Math.Clamp((int)Math.Round(region.HeightRatio * bounds.Height), 1, bounds.Height - y);
+        if (width < 24 || height < 24) throw new InvalidOperationException("区域过小，请点击“截图”重新框选。");
+        return new Rectangle(bounds.Left + x, bounds.Top + y, width, height);
+    }
+
     public static Bitmap CaptureRegion(SavedScreenRegion region)
     {
-        var screen = ResolveScreen(region) ?? throw new InvalidOperationException("保存的截图区域已经失效。可能原因：显示器、分辨率或缩放设置发生了变化。建议：点击“重新框选”设置截图区域。");
-        using var full = CaptureScreen(screen);
-        var x = Math.Clamp((int)Math.Round(region.LeftRatio * full.Width), 0, full.Width - 1);
-        var y = Math.Clamp((int)Math.Round(region.TopRatio * full.Height), 0, full.Height - 1);
-        var width = Math.Clamp((int)Math.Round(region.WidthRatio * full.Width), 1, full.Width - x);
-        var height = Math.Clamp((int)Math.Round(region.HeightRatio * full.Height), 1, full.Height - y);
-        if (width < 24 || height < 24) throw new InvalidOperationException("截图区域过小。可能原因：框选范围不足。建议：重新框选一个更大的区域。");
-        return full.Clone(new Rectangle(x, y, width, height), PixelFormat.Format32bppPArgb);
+        var area = RegionBounds(region);
+        var bitmap = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppPArgb);
+        try
+        {
+            using var graphics = Graphics.FromImage(bitmap);
+            graphics.CopyFromScreen(area.Location, Point.Empty, area.Size, CopyPixelOperation.SourceCopy);
+            return bitmap;
+        }
+        catch { bitmap.Dispose(); throw; }
     }
 
     public static void SavePng(Bitmap bitmap, string path)

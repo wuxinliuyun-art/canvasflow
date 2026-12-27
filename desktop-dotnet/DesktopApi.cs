@@ -967,15 +967,15 @@ internal sealed class DesktopApi
             return new DesktopApiResponse(200, content);
         }
         if (method != "POST") return MethodNotAllowed();
-        var library = JsonNode.Parse(body)?.AsObject() ?? throw new InvalidDataException("素材库内容为空");
+        var library = JsonNode.Parse(body)?.AsObject() ?? throw new InvalidDataException("关键词模板内容为空");
         if (library["textTemplates"] is not JsonArray texts || library["imageMaterials"] is not JsonArray images)
-            throw new InvalidDataException("素材库格式不正确");
+            throw new InvalidDataException("关键词模板格式不正确");
         var variables = library["variableDefinitions"] as JsonArray ?? [];
         library["variableDefinitions"] = variables;
         var multiNodes = library["multiNodeTemplates"] as JsonArray ?? [];
         library["multiNodeTemplates"] = multiNodes;
         AtomicWrite(filePath, library.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        _log($"[素材库] 已保存：文字={texts.Count}，图片={images.Count}，多节点={multiNodes.Count}，变量={variables.Count}", false);
+        _log($"[关键词模板] 已保存：文字={texts.Count}，图片={images.Count}，多节点={multiNodes.Count}，变量={variables.Count}", false);
         return Json(200, new { success = true });
     }
 

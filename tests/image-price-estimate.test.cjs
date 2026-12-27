@@ -63,7 +63,7 @@ test("牌价数值回归：agtoken 分档/官渠/nano，APIMart ext 分档", () 
 });
 
 function loadPricing() {
-  const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const source = require("./canvas-source.cjs");
   const slice = source.slice(source.indexOf('function imageModelPricingHtml'), source.indexOf('function aiNodeControls'));
   return vm.runInNewContext(`(${slice}\n)`, { escapeHtml: value => String(value), activeApiType: () => 'apimart' });
 }
@@ -88,12 +88,9 @@ test("APIMart flare/sunburst 启用 quality 五档，与 agtoken 同款", () => 
   }
 });
 
-test("接线：ext 提交透传 quality、价格行不再估算、mc/cr 版本成对", () => {
-  const app = fs.readFileSync(path.join(root, "app.js"), "utf8").replace(/\r\n/g, "\n");
+test("接线：ext 提交透传 quality、价格行不再估算", () => {
+  const app = require("./canvas-source.cjs").replace(/\r\n/g, "\n");
   assert.ok(app.includes("(extVersion && modelSupportsQuality(node._model))"), "ext 分支应按目录声明透传 quality");
   assert.ok(!app.includes("aiNodePriceEstimateText"), "估算函数及调用应移除");
   assert.ok(!app.includes("预计约"), "不再显示预计金额");
-  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  assert.match(html, /model-catalog\.js\?v=20261224-banana3ext/);
-  assert.match(html, /canvas-runtime\.js\?v=20261224-banana3ext/);
 });

@@ -66,9 +66,19 @@ test('same-type duplicate remains blocked, while another project never conflicts
   assert.equal(fixture([otherPage]).enqueue('local').count, 1);
 });
 
-test('scheduler keeps local work out of remote slots and remote stagger selection', () => {
-  const app = fs.readFileSync(require.resolve('../app.js'), 'utf8');
-  assert.match(app, /task\.localMatting \? \(\) => \{\} : await acquireAiApiSlot/);
+test('scheduler keeps local work out of remote slots and remote stagger selection', async () => {
+  const app = require("./canvas-source.cjs");
+  const log = [];
+  const run = vm.runInNewContext(app.slice(app.indexOf("async function runQueuedGeneration("), app.indexOf("async function submitQueuedImage(")) + "runQueuedGeneration", {
+    acquireAiApiSlot: () => { log.push("slot"); return () => log.push("release"); },
+    updateQueuedTask: (task, status) => { task.status = status; log.push(status); }
+  });
+  assert.equal(await run({localMatting:true}, () => "local"), "local");
+  assert.deepEqual(log.splice(0), ["slot-waiting", "submitting", "downloading"]);
+  assert.equal(await run({}, () => {}, progress => { progress(30); return "url"; }), "url");
+  assert.deepEqual(log.splice(0), ["slot-waiting", "slot", "submitting", "generating", "generating", "release", "downloading"]);
+  await assert.rejects(run({}, () => {}, async () => { throw Error("poll"); }), /poll/);
+  assert.deepEqual(log, ["slot-waiting", "slot", "submitting", "generating", "release"]);
   assert.match(app, /aiTaskQueue\.localRunning < 1/);
   assert.match(app, /!item\.localMatting && item\.status === "waiting"/);
 });

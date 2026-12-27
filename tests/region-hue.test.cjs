@@ -124,7 +124,7 @@ test('palette sizing clears legacy transforms without double shrinking the panel
   const fs = require('node:fs');
   const path = require('node:path');
   const vm = require('node:vm');
-  const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
+  const app = require("./canvas-source.cjs");
   const start = app.indexOf('function fitEditorPaletteScale() {');
   const end = app.indexOf('let lightboxPickReturnMode', start);
   const cleared = [];
@@ -143,12 +143,12 @@ test('removed UI pilot is absent from dependencies and release inventories', () 
 });
 
 
-test('sketch fill has its own button and no legacy material mode entry remains', () => {
+test('sketch fill and legacy material mode entries are removed', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-  const app = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
-  assert.match(html, /id="lightboxPaintFill"[^>]*aria-label="草图上色"/);
+  const app = require("./canvas-source.cjs");
+  assert.doesNotMatch(html, /lightboxPaintFill|草图上色|lightboxSketchOptions|lightboxFillAdjustment/);
   assert.doesNotMatch(html, /id="lightboxFillMode"|<option value="material">/);
   assert.doesNotMatch(app, /\$\("lightboxFillMode"\)/);
 });

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-const source = read('app.js');
+const source = require("./canvas-source.cjs");
 
 function harness() {
   const windowEvents = {}, pointerEvents = {}, classes = new Set();
@@ -25,7 +25,7 @@ function harness() {
   };
   const start = source.indexOf('function resetLightboxImageView()');
   const end = source.indexOf('// 左侧工具面板', start);
-  vm.runInNewContext(source.slice(start, end), context);
+  vm.runInNewContext(source.slice(start, end) + require("./canvas-fixtures.cjs").functions("bindEditorNavigation") + "\nbindEditorNavigation()", context);
   const event = extra => ({ button: 0, pointerId: 4, clientX: 10, clientY: 20, target: { closest: () => true }, preventDefault() {}, stopImmediatePropagation() {}, ...extra });
   return { context, windowEvents, pointerEvents, event, classes, updated: () => updated, captured: () => captured };
 }
@@ -80,7 +80,7 @@ test('right tools depend on viewport dimensions and never read image bounds', ()
 
 test('color tool icons share geometry and stroke, with reset available in both editors', () => {
   const html = read('index.html'), css = read('styles.css');
-  for (const id of ['lightboxRegionHue', 'lightboxPaintFill', 'lightboxColorBrush', 'lightboxColorPicker', 'lightboxPaintEraser']) assert.match(html, new RegExp(`id="${id}" class="lightbox-icon-btn"`));
+  for (const id of ['lightboxRegionHue', 'lightboxColorBrush', 'lightboxColorPicker', 'lightboxPaintEraser']) assert.match(html, new RegExp(`id="${id}" class="lightbox-icon-btn"`));
   assert.match(css, /#lightboxPaletteTools \.lightbox-icon-btn svg \{[^}]*width: 18px; height: 18px;[^}]*stroke-width: 1\.8/);
   assert.match(html, /id="lightboxImageReset"/);
   assert.match(read('modules/region-hue.js'), /action\("view-reset"\)\.onclick = resetLightboxImageView/);

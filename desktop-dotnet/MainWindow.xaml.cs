@@ -571,18 +571,6 @@ public partial class MainWindow : Window
                             root.TryGetProperty("error", out var errorValue) ? errorValue.GetString() ?? "" : "");
                         _screenshotToolWindow?.HandleTaskUpdate(update);
                     }
-                    else if (type.GetString() == "screenshot:node-catalog")
-                    {
-                        var options = new List<ScreenshotCanvasNodeOption>();
-                        if (root.TryGetProperty("nodes", out var nodesValue) && nodesValue.ValueKind == JsonValueKind.Array)
-                        {
-                            foreach (var item in nodesValue.EnumerateArray()) options.Add(new ScreenshotCanvasNodeOption(
-                                item.TryGetProperty("id", out var idValue) ? idValue.GetString() ?? "" : "",
-                                item.TryGetProperty("name", out var nameValue) ? nameValue.GetString() ?? "截图功能节点" : "截图功能节点",
-                                item.TryGetProperty("summary", out var summaryValue) ? summaryValue.GetString() ?? "" : ""));
-                        }
-                        _screenshotToolWindow?.UpdateCanvasNodes(options);
-                    }
                     else if (type.GetString() == "screenshot:batch-dialog-open")
                     {
                         Dispatcher.Invoke(() =>
@@ -1802,22 +1790,9 @@ public partial class MainWindow : Window
         {
             _screenshotToolWindow = new ScreenshotToolWindow(_root);
             _screenshotToolWindow.GenerationRequested += EnqueueScreenshotGenerationAsync;
-            _screenshotToolWindow.PromptLibraryChanged += NotifyPromptLibraryChangedAsync;
             _screenshotToolWindow.ApplyTheme(_darkTheme);
         }
         _screenshotToolWindow.ShowAndActivate();
-        if (_canvasReady && CanvasView.CoreWebView2 is not null)
-            CanvasView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "screenshot:request-node-catalog" }));
-    }
-
-    private Task NotifyPromptLibraryChangedAsync()
-    {
-        if (!_canvasReady || CanvasView.CoreWebView2 is null) return Task.CompletedTask;
-        CanvasView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new
-        {
-            type = "screenshot:prompt-library-changed"
-        }));
-        return Task.CompletedTask;
     }
 
     private Task EnqueueScreenshotGenerationAsync(ScreenshotGenerationRequest request)
@@ -1828,16 +1803,7 @@ public partial class MainWindow : Window
         {
             type = "screenshot:enqueue",
             requestId = request.RequestId,
-            imageDataUrl = request.ImageDataUrl,
-            prompt = request.Prompt,
-            model = request.Model,
-            resolution = request.Resolution,
-            quality = request.Quality,
-            ratio = request.Ratio,
-            count = request.Count,
-            thumbnailDataUrl = request.ThumbnailDataUrl
-            ,useCanvasNodeInput = request.UseCanvasNodeInput
-            ,canvasNodeId = request.CanvasNodeId
+            imageDataUrl = request.ImageDataUrl
         }));
         return Task.CompletedTask;
     }

@@ -9,8 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
-const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const app = require("./canvas-source.cjs");
 
 test("捕获阶段 pointerdown 放行标注，不再抢焦点打断编辑", () => {
   const idx = app.indexOf('els.viewport.addEventListener("pointerdown"');
@@ -46,10 +45,4 @@ test("再次编辑时 startAnnotationEdit 把光标放到文字末尾", () => {
   const body = app.slice(fnStart, fnEnd);
   assert.ok(body.includes("range.collapse(false);"), "re-edit caret must collapse to text end");
   assert.ok(body.includes('el.contentEditable = "plaintext-only";'), "keep plaintext-only editing host");
-});
-
-test("?v= 基线：app.js=20261201-shared-drawing，styles.css 维持 parallelhelp2", () => {
-  assert.ok(html.includes("app.js?v=20261224-banana3ext"), "app.js version must be bumped");
-  assert.ok(!html.includes("app.js?v=20261127-modelretire1"), "stale app.js version must be replaced");
-  assert.ok(html.includes("styles.css?v=20261127-parallelhelp2"), "styles.css version must match");
 });

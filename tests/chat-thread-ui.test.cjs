@@ -5,12 +5,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 const styles = fs.readFileSync(path.join(root, "styles.css"), "utf8");
-const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("chat node uses a saved message thread and a separate draft", () => {
-  assert.match(app, /chatDraft: type === "chat" \? "" : undefined/);
+  assert.match(app, /chatDraft: ""/);
   assert.match(app, /class="chat-messages" role="log"/);
   assert.match(app, /node\.chatDraft = ev\.target\.value/);
   assert.doesNotMatch(app, /node\.chatText = ev\.target\.value/);
@@ -25,12 +24,10 @@ test("message actions do not introduce chat branches", () => {
   assert.doesNotMatch(app, /if \(splitItems\) createChatPromptTextNodes/);
 });
 
-test("chat thread styles and cache versions ship together", () => {
+test("chat thread and compact card styles ship together", () => {
   assert.match(styles, /\.chat-messages\s*\{/);
   assert.match(styles, /\.chat-message\.is-user/);
   assert.match(styles, /\.chat-message-actions/);
-  assert.match(index, /styles\.css\?v=20261127-parallelhelp2/);
-  assert.match(index, /app\.js\?v=20261224-banana3ext/);
   assert.match(styles, /\.chat-compact-card\s*\{/);
   assert.match(styles, /\.chat-compact-summary\s*\{/);
   assert.doesNotMatch(styles, /chat-compact-card-stats/);
@@ -85,7 +82,7 @@ test("complete HTML replies get sandboxed previews", () => {
 
 test("clipboard copy falls back when the modern API is rejected", () => {
   const start = app.indexOf("async function copyTextValue(value)");
-  const end = app.indexOf("async function copyGeneratedFilePath", start);
+  const end = app.indexOf("async function generationImageForClipboard", start);
   const source = app.slice(start, end);
   assert.match(source, /try\s*\{[\s\S]*navigator\.clipboard\.writeText/);
   assert.match(source, /catch \(_\)/);

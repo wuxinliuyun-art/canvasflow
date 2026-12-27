@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 const SLICE_START = 'async function applyQueuedResult(';
 const SLICE_END = '\nfunction recordNodePendingResults';
@@ -46,6 +46,8 @@ function buildHarness({ page = null, existingPageEdges = [] } = {}) {
     console,
   };
   vm.createContext(context);
+  require("./canvas-fixtures.cjs").loadCommands(context);
+  require('./canvas-fixtures.cjs').loadEdges(context);
   const run = vm.runInContext(`(${slice}\n)`, context);
   return { run, aiNode, created, state, page, marks: () => ({ historyPushes, dirtyMarks }) };
 }

@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const source = require("./canvas-source.cjs");
 const start = source.indexOf("function chatCustomSites()");
-const end = source.indexOf("function chatSession", start);
+const end = source.indexOf("\n}", source.indexOf("function chatModelEntry(", start))+2;
 assert.ok(start >= 0 && end > start, "chat model functions should exist in app.js");
 
 function setup(settings) {

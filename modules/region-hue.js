@@ -203,7 +203,6 @@
     const pageId = state.activePageId;
     const sourceNodeId = lightboxSourceNodeId;
 
-    commitLightboxLastFill();
     setLightboxPaintMode("idle");
     clearLightboxCrop();
     const original = document.createElement("canvas");
@@ -312,6 +311,9 @@
       for (const name of adjustmentNames) dialog.querySelector(`[data-value="${name}"]`).textContent = `${field(name).value}${name === "hue" ? "°" : ""}`;
       dialog.querySelector('[data-value="paint-opacity"]').textContent = `${field("paint-opacity").value}%`;
       const isPaint = field("edit-mode").value === "paint";
+      document.getElementById("lightboxColorBrush").setAttribute("aria-pressed", String(isPaint));
+      document.getElementById("lightboxRegionHue").setAttribute("aria-pressed", String(!isPaint));
+      document.getElementById("lightboxPaintPointer").classList.remove("active");
       for (const name of adjustmentNames) field(name).closest("label").classList.toggle("hidden", isPaint);
       dialog.querySelector(".region-hue-paint-row").classList.toggle("hidden", !isPaint);
       dialog.querySelector("[data-paint-opacity]").classList.toggle("hidden", !isPaint);
@@ -454,6 +456,9 @@
       brushRing.remove();
       sessionEvents.abort(); sizeObserver.disconnect(); closeObserver.disconnect(); cancelAnimationFrame(frame);
       dialog.remove();
+      document.getElementById("lightboxColorBrush").setAttribute("aria-pressed", "false");
+      document.getElementById("lightboxRegionHue").setAttribute("aria-pressed", "false");
+      document.getElementById("lightboxPaintPointer").classList.toggle("active", lightboxPaintMode === "idle" || lightboxPaintMode === "transform");
       if (lightboxPainting) { renderLightboxPaintComposite(); syncLightboxPaletteTop(); syncLightboxSelectionOverlay(); }
     };
     action("cancel").onclick = () => dialog.close();
@@ -541,6 +546,8 @@
         if (!busy && pointer === null) toolHistory.undo();
         return;
       }
+      // 钢笔选区可以在调色过程中直接修改，不结束当前调色。
+      if (button.id === "lightboxPenTool" || button.closest(".lightbox-selection-options")) return;
       const ordinaryTool = button.closest("#lightboxMainTools,#lightboxPaletteTools") ||
         [els.lightboxPaintCancel, els.lightboxPaintConfirm].includes(button);
       if (!ordinaryTool) return;

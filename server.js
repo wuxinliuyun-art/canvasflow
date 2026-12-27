@@ -146,6 +146,12 @@ const API_BASE_URLS = [
 // 与 APIMart 的异步任务格式彼此独立，不做任何请求/响应格式转换。
 const AGTOKEN_BASE_URL = "https://agtoken.vip";
 const AGTOKEN_TIMEOUT_MS = 600000;
+const agtokenSubmissions = new Map([
+  ["/api/agtoken/generate", ["/v1/images/generations", AGTOKEN_TIMEOUT_MS, "agtoken 请求失败"]],
+  ["/api/agtoken/edits", ["/v1/images/edits", AGTOKEN_TIMEOUT_MS, "agtoken 请求失败"]],
+  ["/api/agtoken/video-generate", ["/v1/video/generations", 300000, "agtoken 视频任务提交失败"]],
+  ["/api/agtoken/seedance-task", ["/api/v3/contents/generations/tasks", 300000, "Seedance 兼容接口任务提交失败"]],
+]);
 // AI 对话同步长请求：推理模型（gpt-6 系）可能超过 2 分钟，给 300 秒
 const CHAT_TIMEOUT_MS = 300000;
 
@@ -487,7 +493,10 @@ async function requestHandler(req, res) {
   }
   if (pathname.startsWith("/api/portfolio/")) return handlePortfolioRequest(req, res, dataRoot, contentRoot);
   const requestApiKey = (apiType = "apimart") => String(req.headers["x-canvasflow-api-key"] || parsedUrl.searchParams.get("apiKey") || secretProvider(apiType) || "");
-
+  function replyJson(status, data, contentType = "application/json") {
+    res.writeHead(status, { "Content-Type": contentType });
+    res.end(typeof data === "string" || Buffer.isBuffer(data) ? data : JSON.stringify(data));
+  }
   if (await comfyuiServer.handle(req, res, { pathname, dataRoot })) return;
 
   if (pathname === "/api/runtime-paths" && req.method === "GET") {
@@ -498,8 +507,7 @@ async function requestHandler(req, res) {
 
   if (pathname === "/api/app-state" && req.method === "GET") {
     const state = readJsonFile(path.join(dataRoot, "data", "app-state.json"), null);
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ state }));
+    replyJson(200, { state });
     return;
   }
 
@@ -513,11 +521,9 @@ async function requestHandler(req, res) {
         delete page.data.settings.chatCustomKeys;
       }
       atomicWriteFile(path.join(dataRoot, "data", "app-state.json"), JSON.stringify(body, null, 2));
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true }));
+      replyJson(200, { success: true });
     } catch (error) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: error.message }));
+      replyJson(400, { error: error.message });
     }
     return;
   }
@@ -530,8 +536,7 @@ async function requestHandler(req, res) {
       res.writeHead(200, { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "no-store" });
       res.end(JSON.stringify(config));
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json;charset=utf-8" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message }, "application/json;charset=utf-8");
     }
     return;
   }
@@ -545,8 +550,7 @@ async function requestHandler(req, res) {
       res.writeHead(200, { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ success: true }));
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json;charset=utf-8" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message }, "application/json;charset=utf-8");
     }
     return;
   }
@@ -579,8 +583,7 @@ async function requestHandler(req, res) {
       res.end(JSON.stringify({ success: true, url: `/export-browser?token=${token}` }));
     } catch (err) {
       console.error("[Export] create token failed", err);
-      res.writeHead(500, { "Content-Type": "application/json;charset=utf-8" });
-      res.end(JSON.stringify({ error: `无法查看导出目录：${err.message}` }));
+      replyJson(500, { error: `无法查看导出目录：${err.message}` }, "application/json;charset=utf-8");
     }
     return;
   }
@@ -629,8 +632,7 @@ async function requestHandler(req, res) {
       res.end(content);
     } catch (err) {
       console.error("[Library] read failed", err);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -639,7 +641,7 @@ async function requestHandler(req, res) {
     try {
       const body = await readBody(req);
       const library = JSON.parse(body.toString("utf-8"));
-      if (!Array.isArray(library.textTemplates) || !Array.isArray(library.imageMaterials)) throw new Error("素材库格式不正确");
+      if (!Array.isArray(library.textTemplates) || !Array.isArray(library.imageMaterials)) throw new Error("关键词模板格式不正确");
       if (!Array.isArray(library.variableDefinitions)) library.variableDefinitions = [];
       if (!Array.isArray(library.multiNodeTemplates)) library.multiNodeTemplates = [];
       const dataDir = path.join(dataRoot, "data");
@@ -650,12 +652,10 @@ async function requestHandler(req, res) {
       fs.copyFileSync(tempPath, libraryPath);
       fs.unlinkSync(tempPath);
       console.log(`[Library] saved: texts=${library.textTemplates.length} images=${library.imageMaterials.length} multiNodes=${library.multiNodeTemplates.length} variables=${library.variableDefinitions.length}`);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true }));
+      replyJson(200, { success: true });
     } catch (err) {
       console.error("[Library] write failed", err);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -671,11 +671,9 @@ async function requestHandler(req, res) {
       if (!fs.existsSync(downloadDir)) fs.mkdirSync(downloadDir, { recursive: true });
       const filePath = path.join(downloadDir, fileName);
       fs.writeFileSync(filePath, content, "utf-8");
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, path: filePath }));
+      replyJson(200, { success: true, path: filePath });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -730,11 +728,9 @@ async function requestHandler(req, res) {
         const buf = Buffer.from(file.data.split(",")[1] || file.data, "base64");
         savedFiles.push(writeExportFile(filePath, buf));
       }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, path: exportDir, files: savedFiles }));
+      replyJson(200, { success: true, path: exportDir, files: savedFiles });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -746,11 +742,9 @@ async function requestHandler(req, res) {
       const result = await proxyRequest("GET", imageUrl, {});
       const contentType = result.headers?.["content-type"] || "image/png";
       const base64 = "data:" + contentType + ";base64," + result.body.toString("base64");
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ base64 }));
+      replyJson(200, { base64 });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -771,11 +765,9 @@ async function requestHandler(req, res) {
         JSON.stringify(payload)
       );
 
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      replyJson(status, resBody);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "代理请求失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "代理请求失败: " + err.message } });
     }
     return;
   }
@@ -795,11 +787,9 @@ async function requestHandler(req, res) {
       if (!data.startsWith("data:image/")) throw new Error("回传内容不是图片");
       psReturnQueue.push({ name: String(payload.name || ""), data, at: Date.now() });
       if (psReturnQueue.length > 20) psReturnQueue.shift();
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true }));
+      replyJson(200, { ok: true });
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: err.message } }));
+      replyJson(400, { error: { code: 400, message: err.message } });
     }
     return;
   }
@@ -811,48 +801,19 @@ async function requestHandler(req, res) {
     return;
   }
   // agtoken 透传路由（与 APIMart 路由并列，请求格式互不干涉）
-  if (pathname === "/api/agtoken/generate" && req.method === "POST") {
+  const submission = req.method === "POST" && agtokenSubmissions.get(pathname);
+  if (submission) {
+    const [route, timeout, errorLabel] = submission;
     try {
-      const body = await readBody(req);
-      const payload = JSON.parse(body.toString());
-      const apiKey = payload._apiKey || requestApiKey("agtoken") || "";
+      const payload = JSON.parse((await readBody(req)).toString());
+      const apiKey = payload._apiKey || requestApiKey("agtoken");
       delete payload._apiKey;
-      const { status, body: resBody } = await proxyRequest(
-        "POST",
-        AGTOKEN_BASE_URL + "/v1/images/generations",
-        { Authorization: `Bearer ${apiKey}` },
-        JSON.stringify(payload),
-        AGTOKEN_TIMEOUT_MS
-      );
-      console.log(`[AGToken] /v1/images/generations -> ${status}`);
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      const { status, body } = await proxyRequest("POST", AGTOKEN_BASE_URL + route,
+        { Authorization: "Bearer " + apiKey }, JSON.stringify(payload), timeout);
+      console.log("[AGToken] " + route + " -> " + status);
+      replyJson(status, body);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "agtoken 请求失败: " + err.message } }));
-    }
-    return;
-  }
-
-  if (pathname === "/api/agtoken/edits" && req.method === "POST") {
-    try {
-      const body = await readBody(req);
-      const payload = JSON.parse(body.toString());
-      const apiKey = payload._apiKey || requestApiKey("agtoken") || "";
-      delete payload._apiKey;
-      const { status, body: resBody } = await proxyRequest(
-        "POST",
-        AGTOKEN_BASE_URL + "/v1/images/edits",
-        { Authorization: `Bearer ${apiKey}` },
-        JSON.stringify(payload),
-        AGTOKEN_TIMEOUT_MS
-      );
-      console.log(`[AGToken] /v1/images/edits -> ${status}`);
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "agtoken 请求失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: errorLabel + ": " + err.message } });
     }
     return;
   }
@@ -867,105 +828,27 @@ async function requestHandler(req, res) {
         null,
         30000
       );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      replyJson(status, resBody);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "agtoken 请求失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "agtoken 请求失败: " + err.message } });
     }
     return;
   }
 
-  // agtoken 统一视频接口透传（豆包 Seedance 等异步视频模型）：提交任务 + 按任务号轮询，
-  // 请求格式与上游 /v1/video/generations 保持一致，不做任何字段转换。
-  if (pathname === "/api/agtoken/video-generate" && req.method === "POST") {
+  // 参考视频走 Seedance 兼容接口，轮询必须沿用提交时的通道。
+  const seedance = pathname.startsWith("/api/agtoken/seedance-task/");
+  if (req.method === "GET" && (pathname.startsWith("/api/agtoken/video-task/") || seedance)) {
     try {
-      const body = await readBody(req, 128 * 1024 * 1024);
-      const payload = JSON.parse(body.toString());
-      const apiKey = payload._apiKey || requestApiKey("agtoken") || "";
-      delete payload._apiKey;
-      const { status, body: resBody } = await proxyRequest(
-        "POST",
-        AGTOKEN_BASE_URL + "/v1/video/generations",
-        { Authorization: `Bearer ${apiKey}` },
-        JSON.stringify(payload),
-        300000
-      );
-      console.log(`[AGToken] /v1/video/generations -> ${status}`);
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "agtoken 视频任务提交失败: " + err.message } }));
-    }
-    return;
-  }
 
-  if (pathname.startsWith("/api/agtoken/video-task/") && req.method === "GET") {
-    try {
-      const taskId = decodeURIComponent(pathname.slice("/api/agtoken/video-task/".length));
-      if (!/^[A-Za-z0-9._:-]{1,200}$/.test(taskId)) throw new Error("任务编号格式不正确");
-      const apiKey = requestApiKey("agtoken") || "";
-      const { status, body: resBody } = await proxyRequest(
-        "GET",
-        AGTOKEN_BASE_URL + "/v1/video/generations/" + encodeURIComponent(taskId),
-        { Authorization: `Bearer ${apiKey}` },
-        null,
-        60000
-      );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: "视频任务查询失败: " + err.message } }));
-    }
-    return;
-  }
-
-  // agtoken Seedance 兼容接口透传（火山方舟同构，带参考视频的任务专用，前端按 task.videoChannel 分流）：
-  // 提交 POST /api/v3/contents/generations/tasks + 查询 GET 同前缀/{task_id}（提交与查询必须同一接口族）。
-  // 请求格式不做任何字段转换，content[] 多模态素材由前端构造。
-  if (pathname === "/api/agtoken/seedance-task" && req.method === "POST") {
-    try {
-      const body = await readBody(req, 128 * 1024 * 1024);
-      const payload = JSON.parse(body.toString());
-      const apiKey = payload._apiKey || requestApiKey("agtoken") || "";
-      delete payload._apiKey;
-      const { status, body: resBody } = await proxyRequest(
-        "POST",
-        AGTOKEN_BASE_URL + "/api/v3/contents/generations/tasks",
-        { Authorization: `Bearer ${apiKey}` },
-        JSON.stringify(payload),
-        300000
-      );
-      console.log(`[AGToken] /api/v3/contents/generations/tasks -> ${status}`);
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "Seedance 兼容接口任务提交失败: " + err.message } }));
-    }
-    return;
-  }
-
-  if (pathname.startsWith("/api/agtoken/seedance-task/") && req.method === "GET") {
-    try {
-      const taskId = decodeURIComponent(pathname.slice("/api/agtoken/seedance-task/".length));
-      // 兼容接口任务号形如 task_xxx（含下划线），正则比统一接口的多放行 _
+      const prefix = seedance ? "/api/agtoken/seedance-task/" : "/api/agtoken/video-task/";
+      const route = seedance ? "/api/v3/contents/generations/tasks/" : "/v1/video/generations/";
+      const taskId = decodeURIComponent(pathname.slice(prefix.length));
       if (!/^[A-Za-z0-9._:\-_]{1,200}$/.test(taskId)) throw new Error("任务编号格式不正确");
-      const apiKey = requestApiKey("agtoken") || "";
-      const { status, body: resBody } = await proxyRequest(
-        "GET",
-        AGTOKEN_BASE_URL + "/api/v3/contents/generations/tasks/" + encodeURIComponent(taskId),
-        { Authorization: `Bearer ${apiKey}` },
-        null,
-        60000
-      );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      const { status, body } = await proxyRequest("GET", AGTOKEN_BASE_URL + route + encodeURIComponent(taskId),
+        { Authorization: "Bearer " + requestApiKey("agtoken") }, null, 60000);
+      replyJson(status, body);
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: "视频任务查询失败: " + err.message } }));
+      replyJson(400, { error: { code: 400, message: "视频任务查询失败: " + err.message } });
     }
     return;
   }
@@ -987,11 +870,9 @@ async function requestHandler(req, res) {
         JSON.stringify(payload),
         300000
       );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      replyJson(status, resBody);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "apimart 视频任务提交失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "apimart 视频任务提交失败: " + err.message } });
     }
     return;
   }
@@ -1008,11 +889,9 @@ async function requestHandler(req, res) {
         null,
         60000
       );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      replyJson(status, resBody);
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: "视频任务查询失败: " + err.message } }));
+      replyJson(400, { error: { code: 400, message: "视频任务查询失败: " + err.message } });
     }
     return;
   }
@@ -1070,11 +949,9 @@ async function requestHandler(req, res) {
         return;
       }
       console.log(`[VideoUpload] apimart 上传成功 ${fileName} ${upstream.bytes || fileBuffer.length}B 有效期至 ${upstream.expires_at || "?"}`);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ url: upstream.url, expiresAt: Number(upstream.expires_at) * 1000 || 0, bytes: Number(upstream.bytes) || fileBuffer.length, fileName }));
+      replyJson(200, { url: upstream.url, expiresAt: Number(upstream.expires_at) * 1000 || 0, bytes: Number(upstream.bytes) || fileBuffer.length, fileName });
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message || "视频上传失败" }));
+      replyJson(400, { error: err.message || "视频上传失败" });
     }
     return;
   }
@@ -1100,11 +977,9 @@ async function requestHandler(req, res) {
       const bytes = await downloadVideoToBuffer(videoUrl);
       fs.writeFileSync(path.join(videosDir, fileName), bytes);
       console.log(`[Video] 已保存 ${fileName}（${(bytes.length / 1024 / 1024).toFixed(1)} MB）`);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ fileName, bytes: bytes.length }));
+      replyJson(200, { fileName, bytes: bytes.length });
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "视频下载失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "视频下载失败: " + err.message } });
     }
     return;
   }
@@ -1146,8 +1021,7 @@ async function requestHandler(req, res) {
       res.writeHead(result.status, { "Content-Type": "application/json" });
       res.end(result.body);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "对话请求失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "对话请求失败: " + err.message } });
     }
     return;
   }
@@ -1164,8 +1038,7 @@ async function requestHandler(req, res) {
       res.writeHead(result.status, { "Content-Type": "application/json" });
       res.end(result.body);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "获取模型列表失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "获取模型列表失败: " + err.message } });
     }
     return;
   }
@@ -1178,8 +1051,7 @@ async function requestHandler(req, res) {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       res.end(JSON.stringify(result));
     } catch (error) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: error.message }));
+      replyJson(400, { error: error.message });
     }
     return;
   }
@@ -1206,11 +1078,9 @@ async function requestHandler(req, res) {
         result: null,
       };
       browserTasks.set(task.id, task);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ taskId: task.id }));
+      replyJson(200, { taskId: task.id });
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: err.message } }));
+      replyJson(400, { error: { code: 400, message: err.message } });
     }
     return;
   }
@@ -1241,17 +1111,15 @@ async function requestHandler(req, res) {
         found = { id: task.id, kind: task.kind || "image", site: task.site, prompt: task.prompt, images: task.images };
         break;
       }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ task: found }));
+      replyJson(200, { task: found });
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: err.message } }));
+      replyJson(400, { error: { code: 400, message: err.message } });
     }
     return;
   }
 
   if (pathname === "/api/browser-task/cancel" && req.method === "POST") {
-    try { const payload = JSON.parse((await readBody(req)).toString()); const task = browserTasks.get(String(payload.taskId || "")); if (task?.status === "pending") task.status = "cancelled"; res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ok: true })); }
+    try { const payload = JSON.parse((await readBody(req)).toString()); const task = browserTasks.get(String(payload.taskId || "")); if (task?.status === "pending") task.status = "cancelled"; replyJson(200, { ok: true }); }
     catch { res.writeHead(400); res.end("{}"); }
     return;
   }
@@ -1273,11 +1141,9 @@ async function requestHandler(req, res) {
         task.status = "failed";
         task.result = { error: String(payload.error || "浏览器生成失败"), finishedAt: Date.now() };
       }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true }));
+      replyJson(200, { ok: true });
     } catch (err) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 400, message: err.message } }));
+      replyJson(400, { error: { code: 400, message: err.message } });
     }
     return;
   }
@@ -1303,70 +1169,24 @@ async function requestHandler(req, res) {
         { Authorization: `Bearer ${apiKey}` }
       );
       if (status === 401 || status === 403) {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ valid: false, message: "API Key 无效" }));
+        replyJson(200, { valid: false, message: "API Key 无效" });
       } else {
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ valid: true, message: "API Key 有效" }));
+        replyJson(200, { valid: true, message: "API Key 有效" });
       }
     } catch (err) {
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ valid: false, message: "验证失败: " + err.message }));
+      replyJson(200, { valid: false, message: "验证失败: " + err.message });
     }
     return;
   }
 
-  if (pathname.startsWith("/api/task/") && req.method === "GET") {
+  if (req.method === "GET" && (pathname.startsWith("/api/task/") || pathname === "/api/models" || pathname === "/api/balance")) {
+    if (pathname === "/api/models") res.setHeader("Access-Control-Allow-Origin", "*"); // CF_PANEL_PROBE
+    const route = pathname.startsWith("/api/task/") ? "/v1/tasks/" + pathname.slice("/api/task/".length) : "/v1/" + pathname.slice("/api/".length);
     try {
-      const taskId = pathname.replace("/api/task/", "");
-      const apiKey = requestApiKey();
-
-      const { status, body: resBody } = await tryProxyRequest(
-        "GET",
-        `/v1/tasks/${taskId}`,
-        { Authorization: `Bearer ${apiKey}` }
-      );
-
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
+      const { status, body } = await tryProxyRequest("GET", route, { Authorization: "Bearer " + requestApiKey() });
+      replyJson(status, body);
     } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "代理请求失败: " + err.message } }));
-    }
-    return;
-  }
-
-  if (pathname === "/api/models" && req.method === "GET") {
-    res.setHeader("Access-Control-Allow-Origin", "*"); // CF_PANEL_PROBE
-    try {
-      const apiKey = requestApiKey();
-      const { status, body: resBody } = await tryProxyRequest(
-        "GET",
-        "/v1/models",
-        { Authorization: `Bearer ${apiKey}` }
-      );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "代理请求失败: " + err.message } }));
-    }
-    return;
-  }
-
-  if (pathname === "/api/balance" && req.method === "GET") {
-    try {
-      const apiKey = requestApiKey();
-      const { status, body: resBody } = await tryProxyRequest(
-        "GET",
-        "/v1/balance",
-        { Authorization: `Bearer ${apiKey}` }
-      );
-      res.writeHead(status, { "Content-Type": "application/json" });
-      res.end(resBody);
-    } catch (err) {
-      res.writeHead(502, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: { code: 502, message: "代理请求失败: " + err.message } }));
+      replyJson(502, { error: { code: 502, message: "代理请求失败: " + err.message } });
     }
     return;
   }
@@ -1384,11 +1204,9 @@ async function requestHandler(req, res) {
         fs.writeFileSync(filePath, buf);
         results.push({ name: file.name, saved: true });
       }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, files: results }));
+      replyJson(200, { success: true, files: results });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -1405,11 +1223,9 @@ async function requestHandler(req, res) {
       const filePath = path.join(imagesDir, fileName);
       const buf = Buffer.from(data, "base64");
       fs.writeFileSync(filePath, buf);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, fileName }));
+      replyJson(200, { success: true, fileName });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }
@@ -1420,11 +1236,9 @@ async function requestHandler(req, res) {
       const { fileName } = JSON.parse(body.toString());
       const filePath = path.join(dataRoot, "download", "images", fileName);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true }));
+      replyJson(200, { success: true });
     } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: err.message }));
+      replyJson(500, { error: err.message });
     }
     return;
   }

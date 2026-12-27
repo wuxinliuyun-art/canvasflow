@@ -1,0 +1,10 @@
+{
+  "name": "portfolio-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "工业设计作品集生成工具——参考图驱动、逐页 AI 生成、导出 PDF",
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node mcp/test-smoke.js"
+  }
+}

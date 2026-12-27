@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const catalogSource = fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8');
 
 // 目录工具 + normalize：function videoCatalog( → function videoUpstreamSummary( 之前
@@ -27,6 +27,7 @@ function buildCatalogHarness(settings) {
   vm.createContext(context);
   vm.runInContext(catalogSource, context);
   vm.runInContext(slice, context);
+  require("./canvas-fixtures.cjs").loadProviders(context);
   return context;
 }
 
@@ -64,7 +65,9 @@ function buildSubmitHarness({ settings, apiResponses, images = [], desktop = nul
   };
   vm.createContext(context);
   vm.runInContext(catalogSource, context);
+  vm.runInContext(source.slice(source.indexOf('async function queryGenerationTask('), source.indexOf('async function pollTask(')), context);
   vm.runInContext(slice, context);
+  require("./canvas-fixtures.cjs").loadProviders(context);
   return { context, calls };
 }
 

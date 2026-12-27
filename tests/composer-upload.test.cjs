@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
 test("上传按钮点击直接打开文件对话框，不再弹二级菜单", () => {

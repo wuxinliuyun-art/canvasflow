@@ -9,22 +9,7 @@ internal sealed class ScreenshotToolSettings
     public int Version { get; set; } = 1;
     public double? WindowLeft { get; set; }
     public double? WindowTop { get; set; }
-    public double? WindowWidth { get; set; }
-    public double? WindowHeight { get; set; }
     public bool IsTopmost { get; set; } = true;
-    public bool PreviewVisible { get; set; } = true;
-    public bool ParametersVisible { get; set; } = true;
-    public bool UseCanvasNodeInput { get; set; }
-    public string CanvasNodeId { get; set; } = "";
-    public string PreviewMode { get; set; } = "capture";
-    public bool AutoCaptureBeforeSend { get; set; }
-    public string PromptTemplateId { get; set; } = "";
-    public string PromptText { get; set; } = "";
-    public string Model { get; set; } = "gpt-image-2";
-    public string Resolution { get; set; } = "1k";
-    public string Quality { get; set; } = "low";
-    public string Ratio { get; set; } = "1:1";
-    public int Count { get; set; } = 1;
     public SavedScreenRegion? Region { get; set; }
 }
 
@@ -42,20 +27,7 @@ public sealed class SavedScreenRegion
     public double HeightRatio { get; set; }
 }
 
-public sealed record ScreenshotGenerationRequest(
-    string RequestId,
-    string ImageDataUrl,
-    string Prompt,
-    string Model,
-    string Resolution,
-    string Quality,
-    string Ratio,
-    int Count,
-    string ThumbnailDataUrl,
-    bool UseCanvasNodeInput,
-    string CanvasNodeId);
-
-public sealed record ScreenshotCanvasNodeOption(string Id, string Name, string Summary);
+public sealed record ScreenshotGenerationRequest(string RequestId, string ImageDataUrl);
 
 public sealed record ScreenshotTaskUpdate(
     string RequestId,

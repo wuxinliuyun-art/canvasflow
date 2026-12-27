@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const app = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const app = require("./canvas-source.cjs");
 function fixture(overrides = {}) {
   const context = { window: {}, console, state: { settings: { apiKey: 'test-key' } }, desktop: null,
     activeApiType: () => 'apimart', normalizeAiNodeSettings: () => {},
@@ -10,6 +10,7 @@ function fixture(overrides = {}) {
     materializeReferenceImage: async image => image.image || image, escapeHtml: String,
     ...overrides };
   vm.createContext(context);
+  require("./canvas-fixtures.cjs").loadProviders(context);
   vm.runInContext(fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8'), context);
   context.modelCatalogEntry = id => context.window.CANVASFLOW_MODEL_CATALOG.apimart.models.find(m => m.id === id);
   vm.runInContext(app.slice(app.indexOf('async function submitGeneration('), app.indexOf('async function fetchImageAsBase64(')), context);
@@ -52,7 +53,8 @@ test('official GPT Image 2 keeps its own model ID, quality and token pricing', a
 test('Node proxy selects MJ endpoint and strips client key from upstream body', async () => {
   const source = fs.readFileSync(require.resolve('../server.js'), 'utf8');
   const route = source.slice(source.indexOf('  if (["/api/generate", "/api/midjourney/generate"]'), source.indexOf('  // UXP connection probes'));
-  const run = new Function('return async function(pathname, req, res, readBody, secretProvider, tryProxyRequest) {' + route + '}')();
+  const reply = source.slice(source.indexOf("  function replyJson("), source.indexOf("\n  }",source.indexOf("  function replyJson("))+4);
+  const run = new Function('return async function(pathname, req, res, readBody, secretProvider, tryProxyRequest) {' + reply + route + '}')();
   for (const [path, expected] of [['/api/generate', '/v1/images/generations'], ['/api/midjourney/generate', '/v1/midjourney/generations']]) {
     let seen;
     await run(path, { method: 'POST' }, { writeHead() {}, end() {} }, async () => Buffer.from(JSON.stringify({ prompt: 'cat', _apiKey: 'test-key' })), () => '', async (...args) => { seen = args; return { status: 200, body: '{}' }; });

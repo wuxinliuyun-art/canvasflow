@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
 const css = fs.readFileSync(require.resolve('../styles.css'), 'utf8');
 
@@ -36,7 +36,7 @@ function contentBoundsFor(nodes) {
 function runEnhancementContext({ nodes = [], view = { x: 0, y: 0, scale: 1 }, selected = new Set() } = {}) {
   const start = source.indexOf('// ===== 小地图增强：点击选中命中节点 + Enter/Space 键盘导航 =====');
   assert.ok(start >= 0, 'enhancement block marker not found');
-  const end = source.indexOf('function contentBounds() {', start);
+  const end = source.indexOf("\n}", source.indexOf("function bindMinimapSelection()",start))+2;
   assert.ok(end > start, 'end marker not found');
   const applied = [], painted = [], persisted = [], synced = [];
   const minimapEl = makeMinimapEl();
@@ -53,7 +53,7 @@ function runEnhancementContext({ nodes = [], view = { x: 0, y: 0, scale: 1 }, se
     scheduleViewPersistence: () => persisted.push(1),
     syncSelectedNodeClasses: () => synced.push(1),
   };
-  vm.runInNewContext(source.slice(start, end), context);
+  vm.runInNewContext(source.slice(start, end)+'\nbindMinimapSelection()', context);
   const fire = (name, event) => context.els.minimap.__listeners[name].forEach(fn => fn(event));
   return { context, state, fire, applied, painted, persisted, synced, focused: minimapEl.__focused };
 }
@@ -199,7 +199,7 @@ test('keyboard listeners bind only to the minimap element, never document-wide',
   const keydown = context.els.minimap.__listeners.keydown;
   assert.ok(Array.isArray(keydown) && keydown.length === 1, 'exactly one keydown handler on the minimap element');
   const start = source.indexOf('// ===== 小地图增强');
-  const block = source.slice(start, source.indexOf('function contentBounds() {', start));
+  const block = source.slice(start, source.indexOf("\n}", source.indexOf("function bindMinimapSelection()",start))+2);
   assert.ok(!block.includes('document.addEventListener'), 'keyboard nav must not hook document-level keydown');
   assert.ok(!block.includes('window.addEventListener'), 'keyboard nav must not hook window-level keydown');
 });
@@ -232,18 +232,16 @@ test('upstream pointer navigation stays intact: press navigates immediately with
   assert.ok(block.includes('pointercancel'), 'upstream cancel handling must remain');
   // 增强块自身的 pointerdown 不调用 preventDefault/stopPropagation，避免改变上游手感
   const start = source.indexOf('// ===== 小地图增强');
-  const block2 = source.slice(start, source.indexOf('function contentBounds() {', start));
+  const block2 = source.slice(start, source.indexOf("\n}", source.indexOf("function bindMinimapSelection()",start))+2);
   assert.equal((block2.match(/addEventListener\("pointerdown"/g) || []).length, 1);
 });
 
-test('minimap canvas gains accessible semantics and asset versions are bumped', () => {
+test('minimap canvas gains accessible semantics', () => {
   const canvas = html.match(/<canvas id="minimap"[^>]*>/);
   assert.ok(canvas, 'minimap canvas must exist');
   assert.ok(canvas[0].includes('role="button"'), 'keyboard navigation needs role="button"');
   assert.ok(canvas[0].includes('tabindex="0"'), 'keyboard navigation needs tabindex');
   assert.ok(canvas[0].includes('aria-label='), 'canvas must keep an accessible label');
-  assert.ok(html.includes('app.js?v=20261224-banana3ext'), 'app.js version must be bumped');
-  assert.ok(html.includes('styles.css?v=20261127-parallelhelp2'), 'styles.css version must be bumped');
 });
 
 test('focus ring uses the primary token with no bare colors', () => {

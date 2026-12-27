@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const geometry = require('../modules/fill-selection.js');
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const point = (x, y) => ({ x, y, in: { x, y }, out: { x, y } });
 
 test('Bezier segments use the previous outgoing and next incoming handle, including closure', () => {
@@ -53,8 +53,8 @@ function editor() {
     paintCanvasPoint: e => ({ x: e.x, y: e.y, scale: 1 }), setLightboxPaintMode: value => { context.lightboxPaintMode = value; },
   };
   const start = source.indexOf('let lightboxPenPoints =');
-  const end = source.indexOf('const lightboxCropBtn =', start);
-  vm.createContext(context); vm.runInContext(source.slice(start, end), context);
+  const end = source.indexOf('function clearLightboxCrop(', start);
+  vm.createContext(context); vm.runInContext(source.slice(start, end) + require("./canvas-fixtures.cjs").functions("createSelectionOverlay","bindPenSelection") + "\ncreateSelectionOverlay();bindPenSelection()", context);
   const event = (x, y, extra = {}) => ({ x, y, pointerId: 1, type: 'pointerup', ...extra });
   const down = (x, y, extra) => context.beginLightboxPen(event(x, y, extra), { x, y, scale: 1 });
   const up = (x, y, extra) => context.finishLightboxPen(event(x, y, extra));
@@ -161,10 +161,20 @@ test('fold order: replace -> add -> subtract composes paths into A∪B−C', () 
 });
 
 test('closure contract: closing the pen path only updates the constraint mask, never touches painted strokes', () => {
-  // 落笔瞬间快照（画笔与形状两处都以 selection: lightboxSelection 记录），
-  // 渲染逐笔按各自快照裁剪（既有单元用例已验证）——闭合选区因此对已画像素零影响。
-  const pointerDownCount = source.split('lightboxPaintCurrentAction = { selection: lightboxSelection,').length - 1;
-  assert.equal(pointerDownCount, 2, '画笔与箭头/矩形两处落笔都必须快照当时选区');
+  const start = source.indexOf("function beginLightboxStroke(");
+  const code = source.slice(start, source.indexOf('function finishLightboxPointerAction(', start));
+  const actions = [], selection = {};
+  const ctx = { lightboxSelection: selection, lightboxPaintActions: actions,
+    els: {lightboxPaintCanvas:{setPointerCapture(){}}, lightboxPaintSize:{value:4}, lightboxPaintColor:{value:"#123456"}},
+    lightboxPaintOverlay:{getContext(){}}, drawLightboxPaintSegment(){}, rebuildLightboxPaintOverlay(){},
+    renderLightboxPaintComposite(){}, updateLightboxPaintUndo(){} };
+  const begin = vm.runInNewContext(code + "beginLightboxStroke", ctx);
+  for (const mode of ["brush", "arrow", "rect"]) {
+    ctx.lightboxPaintMode = mode;
+    begin({}, {x:1,y:2,scale:2}, {shape: mode !== "brush"});
+    assert.equal(actions.at(-1).selection, selection);
+    assert.equal(actions.at(-1).points.length, mode === "brush" ? 1 : 2);
+  }
   const maskStart = source.indexOf('function updateLightboxPenMask(');
   const maskEnd = source.indexOf('\nfunction', maskStart);
   const maskBody = source.slice(maskStart, maskEnd);

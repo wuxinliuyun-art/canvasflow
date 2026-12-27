@@ -1,6 +1,6 @@
 // AI绘图设置「模型管理」卡（2026-11-19，镜像 AI对话页签同款设计）
 // 覆盖：imageModelToggles 勾选覆盖语义、catalogModels 勾选视图过滤、activeCatalog 不过滤
-//（官渠固定路由/兜底安全）、normalize 对 hidden/取消勾选模型不回退、静态接线、目录条目、?v= 基线。
+//（官渠固定路由/兜底安全）、normalize 对 hidden/取消勾选模型不回退、静态接线、目录条目。
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -8,7 +8,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..");
-const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const server = fs.readFileSync(path.join(root, "server.js"), "utf8");
 const catalogSource = fs.readFileSync(path.join(root, "model-catalog.js"), "utf8");
@@ -27,6 +27,7 @@ function sliceFn(name) {
 const SLICES = [
   sliceFn("activeApiType"),
   sliceFn("imageModelEnabled"),
+  sliceFn("validImageModelId"),
   sliceFn("activeCatalog"),
   sliceFn("modelCatalogEntry"),
   sliceFn("catalogModels"),
@@ -37,6 +38,7 @@ function makeContext(settings, catalog) {
   const ctx = { window: {}, console, state: { settings } };
   if (catalog) ctx.window.CANVASFLOW_MODEL_CATALOG = catalog;
   vm.createContext(ctx);
+  require("./canvas-fixtures.cjs").loadProviders(ctx);
   for (const slice of SLICES) vm.runInContext(slice, ctx);
   return ctx;
 }
@@ -88,13 +90,14 @@ test("normalizeAiNodeSettings：hidden/被取消勾选的模型不回退（官�
   assert.strictEqual(unknown._model, "m-base", "目录里彻底不存在的模型仍回退默认");
 });
 
-test("静态接线：模型管理卡 DOM、事件、默认值键齐全；拉取功能已移除", () => {
+test("静态接线：模型管理卡 DOM、事件、默认值键齐全；站点模型拉取入口齐全", () => {
   assert.match(html, /id="imageModelCardToggle"/);
   assert.match(html, /id="imageModelCardBody"/);
   assert.match(html, /id="imageModelManageList"/);
   assert.match(html, />模型管理</);
-  assert.match(app, /imageModelCardToggle: \$\("imageModelCardToggle"\)/);
-  assert.match(app, /imageModelManageList: \$\("imageModelManageList"\)/);
+  const els = require("./canvas-fixtures.cjs").bindings(app);
+  assert.equal(els.imageModelCardToggle, "imageModelCardToggle");
+  assert.equal(els.imageModelManageList, "imageModelManageList");
   assert.match(app, /if \(name === "ai"\) renderImageModelManageList\(\);/);
   const applySlice = sliceFn("applyApiTypeSettingsUi");
   assert.ok(applySlice.includes("populateDefaultModelOptions();") && applySlice.includes("renderImageModelManageList();"));
@@ -102,11 +105,9 @@ test("静态接线：模型管理卡 DOM、事件、默认值键齐全；拉取�
     assert.ok(app.includes(attr), `app.js 缺少 ${attr}`);
   }
   assert.ok(app.includes('imageModelCardToggle.addEventListener'), "缺模型管理卡折叠头接线");
-  // 两处 settings 默认值都带 imageModelToggles（初始 state + restoreData 合并默认）
-  const defaultsCount = (app.match(/imageModelToggles: \{\}/g) || []).length;
-  assert.ok(defaultsCount >= 2, `settings 默认值应至少两处含 imageModelToggles，实际 ${defaultsCount}`);
-  // 拉取/添加机制已整体移除
-  assert.ok(!app.includes("api/pricing"), "拉取功能已按要求移除，不应残留 agtoken pricing 直连");
+  assert.equal((app.match(/imageModelToggles: \{\}/g) || []).length, 1, "模型开关共用默认值");
+  assert.ok(app.includes("data-image-fetch") && app.includes("data-image-remove"));
+  assert.ok(!app.includes("api/pricing"), "模型拉取使用已有代理，不直连 pricing");
   assert.ok(!app.includes("imageSiteModels"), "旧添加机制 settings 键不应残留");
   assert.ok(!html.includes("imageModelToggleList"), "旧可用模型卡容器不应残留");
 });
@@ -121,6 +122,7 @@ test("新键为非密钥：persistPages 与 server.js 剥离清单均不含 imag
 test("model-catalog：官渠系全部 hidden；2.5 标准型与 flare 官渠已删；2.6 系勾选启用；gpt-image-2官渠仍是兜底条目", () => {
   const ctx = { window: {} };
   vm.createContext(ctx);
+  require("./canvas-fixtures.cjs").loadProviders(ctx);
   vm.runInContext(catalogSource, ctx);
   const agtoken = ctx.window.CANVASFLOW_MODEL_CATALOG.agtoken.models;
   const byId = Object.fromEntries(agtoken.map(m => [m.id, m]));
@@ -147,11 +149,137 @@ test("默认模型回退走勾选视图：catalogModels 为空时兜底目录 de
   assert.strictEqual(fallback, "m-base", "全不选时默认模型兜底到目录 defaultModel");
 });
 
-test("?v= 基线：app.js 递增；model-catalog 与 canvas-runtime 成对", () => {
-  assert.match(html, /app\.js\?v=20261224-banana3ext/);
-  const catalogMatch = html.match(/model-catalog\.js\?v=([^"]+)"/);
-  const runtimeMatch = html.match(/canvas-runtime\.js\?v=([^"]+)"/);
-  assert.ok(catalogMatch && runtimeMatch, "index.html 缺少 model-catalog/canvas-runtime 版本参数");
-  assert.strictEqual(catalogMatch[1], runtimeMatch[1], "model-catalog 与 canvas-runtime 必须同版本成对");
-  assert.notStrictEqual(catalogMatch[1], "20261114-videoapimart4");
+
+function makeImagePickerContext() {
+  const ctx = makeContext({ apiType:"apimart", apiKey:"test-a", agtokenApiKey:"test-b" });
+  vm.runInContext(catalogSource, ctx);
+  for (const name of ["activeApiKey", "imageModelToggleStore", "imageModelCandidates", "imagePickerFor", "addImageModels", "image25ExtVersion", "isImage25StandardModel", "agtokenSubmitModelId"]) {
+    vm.runInContext(sliceFn(name), ctx);
+  }
+  for (const name of ["requestSiteModelList", "fetchImageModels", "submitGeneration", "submitAgtokenGeneration"]) {
+    vm.runInContext("async " + sliceFn(name), ctx);
+  }
+  vm.runInContext("const imagePickerSessions = new WeakMap(); let agtokenSyncSeq = 0; const agtokenSyncResults = new Map();", ctx);
+  ctx.renderImageModelManageList = () => {};
+  ctx.toast = message => { ctx.notice = message; };
+  return ctx;
+}
+
+test("站点候选使用对应代理及密钥，兼容嵌套结果、按类型和名称筛选并去重", async () => {
+  const ctx = makeImagePickerContext();
+  const requests = [];
+  ctx.apiFetch = async (route, init) => {
+    requests.push([route, init.headers["X-CanvasFlow-Api-Key"]]);
+    const rows = ["flux-test","flux-test",{id:"example",output_modalities:["image"]},{id:"image-to-video",type:"video"},"text-only","<img>","__proto__"];
+    return {ok:true,json:async()=>route === "/api/models" ? {data:{data:rows}} : {data:rows}};
+  };
+  for (const site of ["apimart","agtoken"]) {
+    ctx.state.settings.apiType = site;
+    await ctx.fetchImageModels(site);
+    const session = ctx.imagePickerFor(site);
+    assert.deepStrictEqual([...session.ids], ["flux-test","example","image-to-video","text-only"]);
+    assert.deepStrictEqual([...session.likely], ["flux-test","example"]);
+    assert.ok(session.open && !session.loading);
+  }
+  assert.deepStrictEqual(requests, [["/api/models","test-a"], ["/api/agtoken/models","test-b"]]);
+  assert.ok(!JSON.stringify(ctx.state.settings).includes("flux-test"));
+});
+
+test("添加启用已隐藏模型，保留专用参数，新增 ID 随设置保存并按站点隔离", () => {
+  const ctx = makeImagePickerContext();
+  const known = ctx.activeCatalog().models[0];
+  ctx.imageModelToggleStore("apimart")[known.id] = false;
+  assert.equal(ctx.addImageModels("apimart",[known.id,"my-image","my-image","<bad>"]),2);
+  assert.equal(ctx.addImageModels("apimart",[known.id,"my-image"]),0);
+  assert.deepStrictEqual([...ctx.state.settings.addedImageModels.apimart],["my-image"]);
+  ctx.state.settings = JSON.parse(JSON.stringify(ctx.state.settings));
+  assert.ok(ctx.catalogModels().some(m=>m.id===known.id && !m.userAdded));
+  assert.equal(ctx.modelCatalogEntry("my-image","agtoken"),null);
+  assert.ok(ctx.catalogModels().some(m=>m.id==="my-image"));
+  ctx.imageModelToggleStore("apimart")["my-image"] = false;
+  assert.ok(!ctx.catalogModels().some(m=>m.id==="my-image"));
+  assert.ok(ctx.modelCatalogEntry("my-image").userAdded);
+});
+
+test("站点列表请求出错保留上次结果，换站后丢弃迟到响应",async () => {
+  const ctx = makeImagePickerContext();
+  const session = ctx.imagePickerFor("apimart");
+  session.ids = ["before"];
+  ctx.apiFetch = async () => ({ok:false,status:401,json:async()=>({error:{message:"invalid key"}})});
+  await ctx.fetchImageModels("apimart");
+  assert.match(ctx.notice,/invalid key/);
+  ctx.apiFetch = async () => ({ok:true,json:async()=>({data:["late"]})});
+  const pending = ctx.fetchImageModels("apimart");
+  ctx.state.settings.apiType = "agtoken";
+  await pending;
+  assert.deepStrictEqual(session.ids,["before"]);
+  assert.equal(session.loading,false);
+  assert.equal(ctx.imagePickerFor("agtoken").ids.length,0);
+});
+
+test("两站目录外模型提交保持 ID 并省略未确认的尺寸字段",async () => {
+  const ctx = makeImagePickerContext();
+  ctx.desktop = true;
+  ctx.parseAgtokenImageResponse = resp=>resp.json();
+  for (const site of ["apimart","agtoken"]) {
+    ctx.state.settings.apiType = site;
+    ctx.addImageModels(site,["new-image"]);
+    let request;
+    ctx.apiFetch = async (route,init) => {
+      request = {route,body:JSON.parse(init.body)};
+      return {ok:true,json:async()=>({data:[{task_id:"task_mock",url:"mock"}]})};
+    };
+    await ctx.submitGeneration("example",[],{type:"ai-image",_model:"new-image"});
+    assert.equal(request.route,site==="apimart"?"/api/generate":"/api/agtoken/generate");
+    assert.equal(request.body.model,"new-image");
+    for (const key of ["size","resolution","quality","aspect_ratio"]) assert.ok(!(key in request.body),key);
+  }
+});
+
+test("自定义站点拉取模型只用本站密钥和独立代理，保留数字 ID", async () => {
+  const ctx = makeImagePickerContext();
+  ctx.chatCustomSiteKey = id => "test-" + id;
+  let request;
+  ctx.apiFetch = async (route, init) => {
+    request = [route, init.method, JSON.parse(init.body)];
+    return {ok:true, json:async () => ({data:[{id:123}, "demo"]})};
+  };
+  const models = await ctx.requestSiteModelList({id:"custom",baseUrl:" https://example.invalid/v1 "});
+  assert.deepEqual(request, ["/api/chat-custom/models","POST",{baseUrl:"https://example.invalid/v1",siteId:"custom",_apiKey:"test-custom"}]);
+  assert.deepEqual(Array.from(models, m => m.id), ["123","demo"]);
+});
+
+test("所有站点内置和手动添加的绘图模型均可选择 1.6K，按 2K 方图提交并保留重下载规格", async () => {
+  const ctx = makeImagePickerContext();
+  for (const name of ["selectOptions", "imageModelOptions", "aiNodeControls", "changeImageNode", "queuedGenerationSettings", "recordNodePendingResults"]) vm.runInContext(sliceFn(name),ctx);
+  Object.assign(ctx,{desktop:true, render(){}, pushHistory(){}, imageModelPricingHtml:()=>"", banana3Controls:()=>"", parseAgtokenImageResponse:resp=>resp.json()});
+  for (const site of ["apimart","agtoken"]) {
+    ctx.state.settings.apiType = site;
+    ctx.addImageModels(site,["my-image"]);
+    for (const entry of ctx.activeCatalog(site).models) {
+      const node = {type:"ai-image",_model:entry.id,_resolution:entry.resolutions[0],_size:entry.sizes.at(-1)};
+      const pick = value => ctx.changeImageNode(node, "ai-resolution", {target:{value}});
+      assert.match(ctx.aiNodeControls(node), /value="1.6k"[^>]*>1.6K</);
+      pick("1.6k");
+      assert.match(ctx.aiNodeControls(node), /data-role="ai-size" disabled/);
+      const snapshot = ctx.queuedGenerationSettings(node);
+      pick(entry.resolutions[0]);
+      assert.equal(node._outputPixels, undefined);
+      assert.equal(snapshot._outputPixels,1600);
+      assert.equal(snapshot._resolution,"2k");
+      assert.equal(snapshot._size,"1:1");
+      ctx.recordNodePendingResults(node,{generationSettings:snapshot},["retry"]);
+      assert.equal(node._pendingResults.items[0].outputPixels,1600);
+      if (!entry.userAdded && entry.id !== "midjourney") continue;
+      let body;
+      ctx.apiFetch = async (route,init) => {
+        body = JSON.parse(init.body);
+        return {ok:true,json:async()=>({data:[{task_id:"mock",url:"mock"}]})};
+      };
+      await ctx.submitGeneration("test",[],snapshot);
+      assert.equal(site === "agtoken" ? body.size : body.resolution,"2k");
+      assert.equal(site === "agtoken" ? body.aspect_ratio : body.size,"1:1");
+      assert.ok(!("_outputPixels" in body));
+    }
+  }
 });

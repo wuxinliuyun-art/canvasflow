@@ -10,13 +10,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 // 静态接线断言：面板按钮、els 绑定、pump 暂停闸门、批量限流与组间隔、任务详情查看必须同时存在
 test('静态接线：暂停按钮/暂停闸门/批量限流/组间隔/任务详情齐全', () => {
   const index = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   assert.ok(index.includes('id="taskQueuePauseBtn"'), 'index.html 必须有 taskQueuePauseBtn');
-  assert.match(source, /taskQueuePauseBtn: \$\("taskQueuePauseBtn"\)/, 'els 必须绑定 taskQueuePauseBtn');
+  const els = require("./canvas-fixtures.cjs").bindings(source);
+  assert.equal(els.taskQueuePauseBtn, "taskQueuePauseBtn");
   assert.match(source, /els\.taskQueuePauseBtn\.onclick/, 'els 必须接 onclick');
   assert.match(source, /let aiQueuePaused = false;/, '暂停状态必须是内存态 let');
   assert.match(source, /if \(aiQueuePaused\) \{ renderTaskQueue\(\); return; \}/, 'pump 顶部必须有暂停闸门');
@@ -33,7 +34,7 @@ test('静态接线：暂停按钮/暂停闸门/批量限流/组间隔/任务详�
 });
 
 const SLICE_START = 'const AI_TASK_SUBMIT_STAGGER_MS = 500;';
-const SLICE_END = '\nasync function enqueueScreenshotTasks';
+const SLICE_END = '\nfunction buildAiQueueTasks(';
 
 function buildHarness(existingTasks = []) {
   const sliceStart = source.indexOf(SLICE_START);

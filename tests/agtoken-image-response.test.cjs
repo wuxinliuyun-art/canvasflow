@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 const start = app.indexOf("async function parseAgtokenImageResponse(");
 const end = app.indexOf("async function submitAgtokenGeneration(");
 const context = {};

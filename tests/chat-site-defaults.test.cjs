@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 const SLICE_START = '// 分站点默认对话模型';
 const SLICE_END = '\nfunction chatSiteModelsCustomized(';
@@ -65,7 +65,7 @@ test('site default removed from the materialized list yields empty string', () =
 });
 
 test('node template chains chatDefaultModelForSite before the catalog fallback', () => {
-  const line = source.split('\n').find(row => row.includes('_chatModel: type === "chat"'));
+  const line = source.split('\n').find(row => row.includes('create: () => ({ _chatModel:'));
   assert.ok(line, 'chat node template line not found');
   assert.ok(line.includes('String(state.settings.chatDefaultModel || "") || chatDefaultModelForSite()'),
     'explicit default model wins over the per-site default');

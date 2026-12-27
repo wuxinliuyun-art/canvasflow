@@ -38,3 +38,6 @@ extensions-presets/**/params.json
 
 # 手工测试页等本地杂项不入库
 /批量上色测试.html
+/portfolio-studio/data/
+/portfolio-studio/export/
+/portfolio-studio/参考图库/

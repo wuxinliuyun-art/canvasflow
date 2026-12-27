@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+const app = require("./canvas-source.cjs");
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
 test('light canvas defaults use the adjusted pale background and grid', () => {

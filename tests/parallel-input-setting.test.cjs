@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 function block(name) {
   const start = source.indexOf(`function ${name}(`);
   return source.slice(start, source.indexOf('\nfunction ', start + 10));
@@ -64,9 +64,20 @@ test('已有节点合并标记保持兼容，工具节点不受全局开关影�
   assert.equal(h.collect().branches.length, 2);
 });
 test('设置在新建和旧存档加载时默认关闭，开关写回可持久化设置', () => {
-  assert.equal((source.match(/combineParallelInputs: false/g) || []).length, 2);
-  assert.match(source, /els\.combineParallelInputs\.checked = state\.settings\.combineParallelInputs === true/);
-  assert.match(source, /els\.combineParallelInputs\.onchange = \(\) => \{\s*state\.settings\.combineParallelInputs = els\.combineParallelInputs\.checked;\s*pushHistory\(\);/);
+  assert.equal((source.slice(source.indexOf("function defaultSettings("),source.indexOf("const state =")).match(/combineParallelInputs: false/g) || []).length, 1);
+  const code = require("./canvas-fixtures.cjs").functions("updateSetting") + "\n" + source.slice(source.indexOf("function bindSetting("), source.indexOf("function bindGeneralSettings(")) + "bindCanvasPreferences();";
+  const keys = ["snap", "smoothEdges", "autoAlign", "editOnOverlap", "aiResultAsImageNode", "combineParallelInputs", "textMergeOnOverlap"];
+  const els = Object.fromEntries(keys.map(k => [k, {checked:true}]));
+  const state = {settings:{}};
+  let history = 0, applied = 0, rendered = 0;
+  vm.runInNewContext(code + "\nsyncCanvasPreferences();", {els,state,pushHistory:()=>history++,applySettings:()=>applied++,render:()=>rendered++});
+  for (const key of keys) {
+    assert.equal(els[key].checked, ["autoAlign", "editOnOverlap", "textMergeOnOverlap"].includes(key), key);
+    els[key].checked = true;
+    els[key].onchange();
+    assert.equal(state.settings[key], true);
+  }
+  assert.deepEqual([history, applied, rendered], [keys.length, 1, 1]);
   const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   assert.match(html, /id="combineParallelInputsToggle" type="checkbox">/);
   assert.match(html, /aria-label="并联连线任务说明"/);

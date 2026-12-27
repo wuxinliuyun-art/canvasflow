@@ -2,7 +2,7 @@
 <!-- 案例封面离线渲染页（dev 工具，随仓库入库；由 tools/render-example-covers.mjs 驱动无头 Chrome/Edge 逐张截图）。
      绘制逻辑在 app.js screenshotCanvasGroup（编组截图）基础上增强：AI绘图/图片/拓展工具节点按真实画布
      的控件结构补画近似 UI（按钮行、模型/分辨率条、说明/执行按钮），颜色固定暗色主题令牌值，
-     图片源用 modules/canvas-examples.js 内嵌 dataURL——不连服务、不碰用户画布实例。
+     图片源用 案例资源目录——不连服务、不碰用户画布实例。
      节点类型高度下限与 tools/build-canvas-examples.mjs 的 RENDER_MIN_NODE_HEIGHTS 保持一致。 -->
 <html>
 <head>
@@ -98,7 +98,7 @@ function loadImage(src) {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = src;
+    image.src = src.startsWith("assets/examples/") ? "../" + src : src;
   });
 }
 

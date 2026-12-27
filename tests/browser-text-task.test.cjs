@@ -32,15 +32,15 @@ test("extension keeps task tabs in the background and harvests text replies", ()
 
 test("CanvasFlow exposes browser prompt optimization and closes the node entry with the master switch", () => {
   const html = read("index.html");
-  const app = read("app.js");
+  const app = require("./canvas-source.cjs");
   assert.match(html, /id="browserExtensionEnabledToggle"/);
   assert.match(html, /id="browserPromptOptimizationToggle"/);
   assert.match(html, /id="browserPromptPageUrl"/);
   assert.match(html, /id="browserPromptPageUrlSaveBtn"/);
   assert.match(app, /requestBrowserPromptOptimization/);
   assert.match(app, /const useBrowser = browserPromptOptimizationEnabled\(\)/);
-  assert.match(app, /requestBrowserPromptOptimization\(originalText, "image"\)/);
-  assert.match(app, /requestPromptOptimization\(originalText, "image", model\.id\)/);
+  assert.match(app, /requestBrowserPromptOptimization\(originalText, "image", signal\)/);
+  assert.match(app, /requestPromptOptimization\(originalText, "image", model\.id, signal\)/);
   assert.doesNotMatch(app.slice(app.indexOf("function openPromptOptimizer"), app.indexOf("// 浏览器生图节点")), /prompt-optimizer-overlay/);
   assert.match(app, /state\.settings\.showBrowserNodeMenu = enabled/);
   assert.match(app, /document\.activeElement !== els\.browserPromptPageUrl/);

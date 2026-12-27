@@ -71,7 +71,7 @@ test("Applications 根目录下直接挂载的 Adobe Photoshop.app 能被发现"
 
     // 用符号链接指过去的安装也要能发现（旧实现不校验条目类型，不能比它更严格）
     const linkedApplications = sandbox.app("linked/Applications");
-    fs.symlinkSync(expected, path.join(linkedApplications, "Adobe Photoshop 2022.app"), "dir");
+    fs.symlinkSync(expected, path.join(linkedApplications, "Adobe Photoshop 2022.app"), process.platform === "win32" ? "junction" : "dir");
     assert.equal(
       psInterop.defaultMacPhotoshopApp([linkedApplications]),
       path.join(linkedApplications, "Adobe Photoshop 2022.app")
@@ -188,7 +188,7 @@ test("完全找不到 Photoshop 时抛出明确的中文错误并引导手动选
     fs.symlinkSync(
       path.join(sandbox.root, "已删除/Adobe Photoshop 2026.app"),
       path.join(danglingApplications, "Adobe Photoshop 2026.app"),
-      "dir"
+      process.platform === "win32" ? "junction" : "dir"
     );
     assert.equal(psInterop.defaultMacPhotoshopApp([danglingApplications]), "");
     assert.throws(

@@ -111,6 +111,24 @@
   //   priceTag    短价签（最低价位档，拼接在下拉选项文字后面，如 "¥0.195/秒起"）
   //   tips        能力说明（各模型支持的生成模式/图片用法/时长比例差异，展示在计费下方）
   //   pricingUrl  网关价格页
+  const seedanceVideoOptions = () => ({
+    apiType: "apimart",
+    resolutions: ["720p", "480p", "1080p"],
+    ratios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],
+    durations: [5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    audio: true,
+    maxImages: 9,
+    maxVideos: 3,
+    imageMode: "reference",
+  });
+  const wanVideoOptions = () => ({
+    apiType: "agtoken",
+    resolutions: ["480p", "720p", "1080p"],
+    ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
+    durations: [-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    audio: false,
+    maxImages: 9,
+  });
   window.CANVASFLOW_VIDEO_CATALOG = {
     defaultModel: "doubao-seedance-2-0-260128（国内）",
     models: [
@@ -148,12 +166,7 @@
       {
         id: "wan3.0-video-prime（国内）",
         label: "Wan 3.0 Prime 极速版（国内）",
-        apiType: "agtoken",
-        resolutions: ["480p", "720p", "1080p"],
-        ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
-        durations: [-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        audio: false,
-        maxImages: 9,
+        ...wanVideoOptions(),
         priceTag: "¥0.2925/秒起",
         note: "按秒计费：480p ¥0.2925 / 720p ¥0.585 / 1080p ¥1.170（参考视频也计秒）",
         tips: "文生/图生视频；参考图 ≤9 张按画布顺序发送；自带音轨",
@@ -162,12 +175,7 @@
       {
         id: "wan3.0-video（国内）",
         label: "Wan 3.0（国内）",
-        apiType: "agtoken",
-        resolutions: ["480p", "720p", "1080p"],
-        ratios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
-        durations: [-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        audio: false,
-        maxImages: 9,
+        ...wanVideoOptions(),
         priceTag: "¥0.195/秒起",
         note: "按秒计费：480p ¥0.195 / 720p ¥0.390 / 1080p ¥0.780（参考视频也计秒）",
         tips: "文生/图生视频；参考图 ≤9 张按画布顺序发送；自带音轨",
@@ -237,14 +245,7 @@
       {
         id: "seedance-2.0",
         label: "Seedance 2.0（APIMart）",
-        apiType: "apimart",
-        resolutions: ["720p", "480p", "1080p"],
-        ratios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],
-        durations: [5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        audio: true,
-        maxImages: 9,
-        maxVideos: 3,
-        imageMode: "reference",
+        ...seedanceVideoOptions(),
         priceTag: "≈$0.066/秒",
         note: "约 $0.066 / 秒（0.66 Credits/秒）",
         tips: "文生/图生/参考视频生视频（≤9 张参考图 + ≤3 个参考视频）；参考视频 480-720P、总时长 1.8-15.2s、与首尾帧互斥；时长 4-15 秒；可开声音",
@@ -253,14 +254,7 @@
       {
         id: "seedance-2.0-fast",
         label: "Seedance 2.0 Fast（APIMart）",
-        apiType: "apimart",
-        resolutions: ["720p", "480p", "1080p"],
-        ratios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],
-        durations: [5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        audio: true,
-        maxImages: 9,
-        maxVideos: 3,
-        imageMode: "reference",
+        ...seedanceVideoOptions(),
         priceTag: "≈$0.0398/秒",
         note: "约 $0.0398 / 秒（0.3984 Credits/秒，带音频 +20%）",
         tips: "2.0 快速版，参数同标准版（≤9 张参考图 + ≤3 个参考视频，参考视频 480-720P、总时长 1.8-15.2s、与首尾帧互斥，时长 4-15 秒）；可开声音",
@@ -269,14 +263,7 @@
       {
         id: "seedance-2.0-mini",
         label: "Seedance 2.0 Mini（APIMart）",
-        apiType: "apimart",
-        resolutions: ["720p", "480p", "1080p"],
-        ratios: ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],
-        durations: [5, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        audio: true,
-        maxImages: 9,
-        maxVideos: 3,
-        imageMode: "reference",
+        ...seedanceVideoOptions(),
         priceTag: "≈$0.0182/秒",
         note: "约 $0.0182 / 秒（0.18151 Credits/秒，带音频 +20%）",
         tips: "2.0 迷你版（最便宜），参数同标准版（≤9 张参考图 + ≤3 个参考视频，参考视频 480-720P、总时长 1.8-15.2s、与首尾帧互斥，时长 4-15 秒）；可开声音",

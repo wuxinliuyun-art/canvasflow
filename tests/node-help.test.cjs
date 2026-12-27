@@ -4,12 +4,19 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const root = path.join(__dirname, "..");
-const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
-test("browser, local SD and extension nodes expose one shared help entry", () => {
-  assert.match(app, /node\.type === "browser-image" \|\| node\.type === "local-sd" \|\| node\.type === "tool-node"/);
+test("registry separates variable, folder and group previews and limits help to supported nodes", () => {
+  const types = require("./canvas-fixtures.cjs").nodeTypes({ normalizeVariableNode() {}, visibleVariables: () => [] });
+  assert.match(types.variable.render({variableRows: []}), /variable-node-empty/);
+  assert.match(types.folder.render({type:"folder", images:[]}), /upload-group/);
+  const group = types.group.render({items:Array(10).fill({type:"image", image:"sample"})});
+  assert.equal(group.match(/<img /g).length, 8);
+  assert.ok(group.includes("+2"));
+  assert.deepEqual(Object.keys(types).filter(id => types[id].help).sort(), ["browser-image", "local-sd", "tool-node"]);
+  assert.ok(app.includes("const hasHelp = definition?.help"));
   assert.match(app, /data-role="node-help"/);
   assert.match(app, /if \(actionRole === "node-help"\)/);
   assert.match(css, /\.node-help-button\s*\{/);

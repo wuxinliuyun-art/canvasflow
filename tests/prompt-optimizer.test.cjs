@@ -4,12 +4,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const source = require("./canvas-source.cjs");
 const rulesStart = source.indexOf("const PROMPT_OPTIMIZATION_INSTRUCTIONS =");
-const rulesEnd = source.indexOf("function openPromptOptimizer", rulesStart);
+const rulesEnd = source.indexOf("// 浏览器生图节点:", rulesStart);
 assert.ok(rulesStart >= 0 && rulesEnd > rulesStart, "optimizer block should exist in app.js");
 const actionsStart = source.indexOf("function textPromptActionsHtml");
-const actionsEnd = source.indexOf("function nodeTemplate", actionsStart);
+const actionsEnd = source.indexOf("function textNodeBody", actionsStart);
 assert.ok(actionsStart >= 0 && actionsEnd > actionsStart, "text prompt actions template should exist in app.js");
 
 function setup(options = {}) {
@@ -17,8 +17,10 @@ function setup(options = {}) {
   const node = { id: "text-1", type: "text", text: options.nodeText ?? "画一只猫" };
   const pushed = [];
   const context = {
+    AbortController, setTimeout, clearTimeout, renderNodes() {}, render() {}, toast: message => { context.notice = message; },
     desktop: options.desktop ?? false,
     state: { settings: { apiKey: "key-apimart", agtokenApiKey: "key-agtoken", chatCustomKeys: { s1: "key-custom" } } },
+    chatDefaultModelForSite: () => options.siteDefault || "",
     chatCatalogModels: () => options.models ?? [{ id: "gpt-6.1-sol", label: "GPT-6.1 Sol", apiType: "apimart", multimodal: false }],
     chatModelEntry: modelId => (options.chatModelEntry ?? ((id) => (context.chatCatalogModels().find(item => item.id === id) || null)))(modelId),
     chatCustomSiteById: siteId => (options.customSites?.[siteId] ?? { id: siteId, name: "本地站点", baseUrl: "https://example.com/v1", modelNames: ["my-model"] }),
@@ -36,6 +38,7 @@ function setup(options = {}) {
       return typeof options.respond === "function" ? options.respond(requests.length) : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "更清晰的提示词" } }] }) };
     },
   };
+  vm.runInNewContext(require("./canvas-fixtures.cjs").functions("authorizeChat", "postChatCompletion", "readChatCompletion", "activeApiKey"), context);
   vm.runInNewContext(source.slice(rulesStart, rulesEnd) + "\nthis.optimize = requestPromptOptimization; this.apply = applyPromptOptimization; this.restore = restorePromptOptimizedText; this.buildMessages = buildPromptOptimizationMessages; this.selectedModel = selectedPromptOptimizeModel; this.instructions = PROMPT_OPTIMIZATION_INSTRUCTIONS; this.pendingSet = promptOptimizationPending;", context);
   vm.runInNewContext(source.slice(actionsStart, actionsEnd), context);
   return { context, node, requests, pushed };
@@ -178,17 +181,17 @@ test("restore brings back the exact original prompt and clears the undo state", 
   assert.equal(harness.context.restore(harness.node.id).ok, false);
 });
 
-test("node entry button reflects undo state and disables itself while a request is pending", () => {
+test("node entry button reflects undo state and allows cancellation while a request is pending", () => {
   const harness = setup();
   const button = node => {
     const html = harness.context.textPromptActionsHtml(node);
-    return { label: />(还原|AI优化)</.exec(html)?.[1], disabled: /disabled/.test(html) };
+    return { label: />(还原|AI优化|优化中 · 取消)</.exec(html)?.[1], disabled: /disabled/.test(html) };
   };
   assert.deepEqual(button(harness.node), { label: "AI优化", disabled: false });
 
-  harness.context.pendingSet.add(harness.node.id);
-  assert.deepEqual(button(harness.node), { label: "AI优化", disabled: true });
-  harness.context.pendingSet.delete(harness.node.id);
+  harness.context.pendingSet.set(harness.context.promptTaskKey(harness.node.id), {});
+  assert.deepEqual(button(harness.node), { label: "优化中 · 取消", disabled: false });
+  harness.context.pendingSet.clear();
 
   harness.context.apply(harness.node.id, "更清晰的提示词", "画一只猫");
   assert.deepEqual(button(harness.node), { label: "还原", disabled: false });
@@ -206,4 +209,64 @@ test("selected model prefers the per-node choice and falls back to the first ava
   assert.equal(harness.context.selectedModel({ _promptOptimizeModel: "removed-model" }, models).id, "gpt-6.1-sol");
   assert.equal(harness.context.selectedModel({}, models).id, "gpt-6.1-sol");
   assert.equal(harness.context.selectedModel({}, []), null);
+});
+
+test("优化请求挂起时可以取消并重试，迟到的旧回复不写回",async()=>{
+  let finish;
+  const h=setup({respond:n=>n===1 ? new Promise(resolve=>{finish=resolve}) :
+    {ok:true,json:async()=>({choices:[{message:{content:"新回复"}}]})}});
+  const run=()=>h.context.openPromptOptimizer(h.node.id);
+  const first=run();
+  assert.equal(h.context.pendingSet.size,1);
+  await run();
+  await first;
+  assert.equal(h.requests[0].options.signal.aborted,true);
+  assert.equal(h.context.pendingSet.size,0);
+  assert.equal(h.node.text,"画一只猫");
+  await run();
+  finish({ok:true,json:async()=>({choices:[{message:{content:"旧回复"}}]})});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.node.text,"新回复");
+  assert.deepEqual(h.pushed,["新回复"]);
+});
+
+test("优先使用设置的默认模型，等待超时释放按钮并保留原文",async()=>{
+  const h=setup({models:[{id:"first",label:"A",apiType:"apimart"},{id:"preferred",label:"B",apiType:"agtoken"}],respond:()=>new Promise(()=>{})});
+  h.context.state.settings.chatDefaultModel="preferred";
+  let timeout;
+  h.context.setTimeout=(fn,ms)=>{assert.equal(ms,120000);timeout=fn};
+  const request=h.context.openPromptOptimizer(h.node.id);
+  assert.equal(h.requests[0].body.model,"preferred");
+  timeout();
+  await request;
+  assert.equal(h.context.pendingSet.size,0);
+  assert.equal(h.node.text,"画一只猫");
+  assert.match(h.context.notice,/超过 2 分钟/);
+});
+
+test("等待网页结果时取消，通知插件终止任务",async()=>{
+  const h=setup({respond:()=>({ok:true,json:async()=>({taskId:"web-1"})})});
+  Object.assign(h.context.state.settings,{browserPromptOptimizationEnabled:true,browserPromptPageUrl:"https://example.invalid/"});
+  Object.assign(h.context,{URL,BROWSER_TASK_POLL_MS:2500,setTimeout:()=>0});
+  const task=h.context.openPromptOptimizer(h.node.id);
+  await new Promise(resolve=>setImmediate(resolve));
+  await h.context.openPromptOptimizer(h.node.id);
+  await task;
+  assert.equal(h.requests[1].url,"/api/browser-task/cancel");
+  assert.equal(h.requests[1].body.taskId,"web-1");
+  assert.equal(h.context.pendingSet.size,0);
+});
+
+test("未指定优化模型时沿用对话站点默认值，网页状态查询失败立即退出",async()=>{
+  const h=setup({siteDefault:"flash",models:[{id:"first"},{id:"flash"}],
+    respond:()=>({ok:true,json:async()=>({taskId:"web-2"})})});
+  assert.equal(h.context.selectedModel({}).id,"flash");
+  Object.assign(h.context.state.settings,{browserPromptOptimizationEnabled:true,browserPromptPageUrl:"https://example.invalid/"});
+  Object.assign(h.context,{URL,BROWSER_TASK_POLL_MS:1,setTimeout:(fn,ms)=>ms===1?setTimeout(fn,ms):0});
+  const create=h.context.apiFetch;
+  h.context.apiFetch=(url,init)=>url.includes("/status/")
+    ? {ok:false,status:503,json:async()=>({error:"插件断开"})} : create(url,init);
+  await h.context.openPromptOptimizer(h.node.id);
+  assert.equal(h.context.pendingSet.size,0);
+  assert.match(h.context.notice,/插件断开/);
 });

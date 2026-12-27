@@ -91,6 +91,14 @@ test("explicit keys still win: request header over secret, request body over sec
   assert.equal(captured[3].authorization, "Bearer sk-header-wins");
   await fetch(base + "api/task/task-123");
   assert.equal(captured[4].authorization, "Bearer sk-apimart-fallback");
+  for (const route of ["models", "balance"]) {
+    const response = await fetch(base + "api/" + route);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { proxied: true });
+    assert.equal(captured.at(-1).path, "/v1/" + route);
+    assert.equal(captured.at(-1).authorization, "Bearer sk-apimart-fallback");
+    if (route === "models") assert.equal(response.headers.get("Access-Control-Allow-Origin"), "*");
+  }
 });
 
 test("ai-video routes: apimart submits to /v1/videos/generations and polls /v1/tasks, agtoken keeps its own endpoint", async t => {

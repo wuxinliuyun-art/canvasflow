@@ -10,7 +10,7 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 
 const root = path.join(__dirname, "..");
-const app = readFileSync(path.join(root, "app.js"), "utf8");
+const app = require("./canvas-source.cjs");
 
 function sliceHelper() {
   const start = app.indexOf("function workflowMetaForTask");
@@ -83,18 +83,21 @@ test("还原实现：按哈希从素材仓库取原图、重建链路、校验�
   assert.match(app, /if \(!assetBridge\?\.readAsset\) return toast\("还原参考图需要桌面版素材仓库；当前运行方式无法取回原图"\);/);
   assert.match(app, /const refs = workflowReferencesFromMeta\(meta\);/);
   assert.match(app, /if \(model && modelCatalogEntry\(model\)\) aiNode\._model = model;/);
-  assert.match(app, /to: \{ node: aiNode\.id, port: "in" \}, label: "" \}/);
+  const c = {state:{edges:[]},uid:()=>"e1"};
+  require("./canvas-fixtures.cjs").loadEdges(c);
+  c.appendNodeChain([{id:"ref"}, {id:"ai"}]);
+  assert.equal(c.state.edges[0].to.port, "in");
+  assert.equal(c.state.edges[0].label, "");
   assert.match(app, /AI 节点未自动生成/);
   // 串联接线（2026-11-27 用户反馈）：文字 → 图1 → 图2 → … → AI；并联多直连会被 splitMultiInputAiNode 拆任务
   assert.match(app, /串联形态 文字 → 图1 → 图2 → … → 新 AI 节点/);
-  assert.match(app, /from: \{ node: chain\[i\]\.id, port: "out" \}, to: \{ node: chain\[i \+ 1\]\.id, port: "in" \}, label: "" \}/);
-  assert.match(app, /const chainTail = chain\[chain\.length - 1\];/);
   const fnStart = app.indexOf("async function restoreAiWorkflowFromNode");
   const fnEnd = app.indexOf("async function extractGenerationKeywords", fnStart);
   const restoreSlice = app.slice(fnStart, fnEnd);
+  assert.ok(restoreSlice.includes("appendNodeChain([...chain, aiNode])"), "按文字、参考图及 AI 顺序串联");
   assert.ok(!restoreSlice.includes("enqueueAiNode("), "还原流程不得自动入队生成");
-  assert.ok(!/from: \{ node: textNode\.id/.test(restoreSlice), "文字节点不得直连 AI（必须串联）");
-  assert.ok(!/from: \{ node: refNode\.id/.test(restoreSlice), "参考图节点不得直连 AI（必须串联）");
+  assert.ok(!/canvasEdge\(textNode\.id|from: \{ node: textNode\.id/.test(restoreSlice), "文字节点不得直连 AI（必须串联）");
+  assert.ok(!/canvasEdge\(refNode\.id|from: \{ node: refNode\.id/.test(restoreSlice), "参考图节点不得直连 AI（必须串联）");
 });
 
 test("预览置入：注入带清单的图点亮 hasWorkflowMeta，否则熄灭", () => {

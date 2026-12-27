@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 const catalogSource = fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8');
 const serverSource = fs.readFileSync(require.resolve('../server.js'), 'utf8');
 const runtimeSource = fs.readFileSync(require.resolve('../canvas-runtime.js'), 'utf8');
@@ -23,13 +23,13 @@ const mainWindowSource = fs.readFileSync(require.resolve('../desktop-dotnet/Main
 const macMainSource = fs.readFileSync(require.resolve('../desktop-mac/main.js'), 'utf8');
 const macPreloadSource = fs.readFileSync(require.resolve('../desktop-mac/preload.js'), 'utf8');
 const stylesSource = fs.readFileSync(require.resolve('../styles.css'), 'utf8');
-const indexSource = fs.readFileSync(require.resolve('../index.html'), 'utf8');
 
 function runSlice(slice, context) {
   // 切片含多个顶层声明时不能用括号包裹（多声明不是合法表达式）
   vm.createContext(context);
   vm.runInContext(catalogSource, context);
   vm.runInContext(slice, context);
+  require("./canvas-fixtures.cjs").loadProviders(context);
   return context;
 }
 
@@ -44,10 +44,10 @@ function buildCatalogHarness() {
   });
 }
 
-// video-ref 工具函数区：function normalizeVideoRefNode( → function angleNodeInput( 之前
+// video-ref 工具函数区：function normalizeVideoRefNode( → function addAiVideoNode( 之前
 function buildVideoRefHarness(contextExtra = {}) {
   const start = source.indexOf('function normalizeVideoRefNode(');
-  const end = source.indexOf('function angleNodeInput(', start);
+  const end = source.indexOf('function addAiVideoNode(', start);
   assert.ok(start > 0 && end > start, 'video-ref slice markers not found');
   const calls = [];
   const context = {
@@ -307,6 +307,7 @@ function buildSubmitHarness({ refs = [], model = 'seedance-2.0', images = [], en
     },
   };
   runSlice(source.slice(start, end2), context);
+  vm.runInContext(source.slice(source.indexOf('async function queryGenerationTask('), source.indexOf('async function pollTask(')), context);
   return { context, calls, task };
 }
 
@@ -438,24 +439,23 @@ test('app.js 静态接线：节点注册/拖拽/菜单/收集器齐全', () => {
     '"添加参考视频节点"',
     'video-ref-choose',
     'video-ref-upload',
-    'node.type === "video-ref" ? "参考视频"',
-    'body = videoRefNodeBody(node)',
+    'title: "参考视频", height: VIDEO_REF_NODE_HEIGHT',
+    'render: node => videoRefNodeBody(node)',
     // app.js 为 CRLF 行尾，多行标记不要内嵌 \n；walkNodes 归一化块用单行标记
-    'if (node.type !== "video-ref") return;',
+    'restore(node) { normalizeVideoRefNode(node); }',
     'referenceVideos: videoRefs.map',
     'payload.video_urls = videoUrls;',
     // agtoken Seedance 兼容接口分流：content[] 构造 + 通道标记 + 轮询按通道选路
     'task.videoChannel = "agtoken-seedance"',
     'role: "reference_video"',
     'task.videoChannel || videoApiType',
-    'type === "video-ref" ? VIDEO_REF_NODE_HEIGHT',
-    'videoPath: type === "video-ref" ? "" : undefined',
+    'return NODE_TYPES[type]?.height ?? NODE_HEIGHT;',
+    'videoPath: "", videoUrl: ""',
   ]) {
     assert.ok(source.includes(marker), `app.js 缺少标记: ${marker}`);
   }
   // video-ref 不进编组运行清单（纯引用源）
-  const groupTypes = source.match(/const CANVAS_GROUP_RUNNABLE_TYPES = new Set\(\[([^\]]*)\]\)/);
-  assert.ok(groupTypes && !groupTypes[1].includes('"video-ref"'), 'video-ref 不应加入 CANVAS_GROUP_RUNNABLE_TYPES');
+  assert.equal(require("./canvas-fixtures.cjs").nodeTypes()["video-ref"].execute, undefined);
 });
 
 test('上传路由三处注册 + 桌面桥齐全（JS/C#/mac 双实现）', () => {
@@ -490,16 +490,8 @@ test('agtoken Seedance 兼容接口路由四处注册（server/runtime/C# 精确
   assert.ok(desktopApiSource.includes('seedanceTaskId, @"^[A-Za-z0-9._:\\-_]{1,200}$"'), 'DesktopApi 任务号正则含 _');
 });
 
-test('界面样式与 ?v= 基线', () => {
+test('视频引用卡片样式', () => {
   for (const marker of ['.video-card-body', '.video-ref-badge', '.video-card-actions button']) {
     assert.ok(stylesSource.includes(marker), `styles.css 缺少 ${marker}`);
   }
-  // 版本线归活跃会话所有（app/styles 的标签随时会被并行会话继续推进），这里只锁本轮改动引入的不变量：
-  // model-catalog 与 canvas-runtime 必须同版本成对递增（本轮把两者从 20261114-videoapimart4 一起 bump），且不再是旧值
-  const catalogVersion = (indexSource.match(/model-catalog\.js\?v=([^"]+)/) || [])[1];
-  const runtimeVersion = (indexSource.match(/canvas-runtime\.js\?v=([^"]+)/) || [])[1];
-  assert.ok(catalogVersion, 'index.html 缺 model-catalog 版本参数');
-  assert.equal(runtimeVersion, catalogVersion, 'model-catalog 与 canvas-runtime 必须同版本');
-  assert.notEqual(catalogVersion, '20261114-videoapimart4', '本轮改动后必须已递增');
-  assert.ok(/styles\.css\?v=/.test(indexSource) && /app\.js\?v=/.test(indexSource), 'index.html 的 app/styles 版本参数仍在');
 });

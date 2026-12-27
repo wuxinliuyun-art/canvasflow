@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const appSource = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const appSource = require("./canvas-source.cjs");
 
 test("静态接线：出端口、结果回写、四处收集点都认自动抠图节点", () => {
   // 出端口判定（镜像放大节点）
@@ -18,7 +18,7 @@ test("静态接线：出端口、结果回写、四处收集点都认自动抠�
   // collectUpstreamForAI.visit：抠图上游取结果图
   assert.match(appSource, /if \(isLinkedUpscaleNode\(n\) \|\| isAutoMattingTool\(n\)\) \{\s*\/\/ 放大\/自动抠图等链式工具节点/);
   // directScreenshotNodeInputs：抠图上游沿结果节点继续走
-  assert.match(appSource, /if \(isLinkedUpscaleNode\(node\) \|\| isAutoMattingTool\(node\)\) \{\s*for \(const output of linkedToolOutputs\(node\)\) visit\(output\.id\);/);
+  assert.match(fs.readFileSync(path.join(root, "modules/screenshot.js"), "utf8"), /if \(isLinkedUpscaleNode\(node\) \|\| isAutoMattingTool\(node\)\) \{\s*for \(const output of linkedToolOutputs\(node\)\) visit\(output\.id\);/);
   // collectVideoRefInputs：抠图与放大同样按边界处理
   assert.ok(appSource.includes("if (isLinkedUpscaleNode(n) || isAutoMattingTool(n)) return;"),
     "视频引用收集应把自动抠图当边界节点");

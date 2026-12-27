@@ -14,13 +14,27 @@ public partial class ImagePreviewWindow : Window
     private WpfPoint _translateStart;
     private bool _dragging;
 
-    public ImagePreviewWindow(string path, bool dark)
+    private readonly string[]? _history;
+    private int _index;
+
+    public ImagePreviewWindow(string path, bool dark, string[]? history = null)
     {
         InitializeComponent();
         Background = Brush(dark ? "#111214" : "#ECEDEF");
         Viewport.Background = Brush(dark ? "#0B0C0E" : "#F7F7F8");
         PreviewImage.Source = LoadBitmap(path);
         Title = $"图片预览 · {Path.GetFileName(path)}";
+        if (history is not { Length: > 0 }) return;
+        _history = history;
+        _index = history.Length - 1;
+        Title = $"截图结果 {_index + 1}/{history.Length} · ← → 切换";
+        var copy = new System.Windows.Controls.MenuItem { Header = "复制图片" };
+        copy.Click += (_, _) =>
+        {
+            try { System.Windows.Clipboard.SetImage((BitmapSource)PreviewImage.Source); }
+            catch { Title = "复制失败，请稍后重试"; }
+        };
+        Viewport.ContextMenu = new System.Windows.Controls.ContextMenu { Items = { copy } };
     }
 
     private void Viewport_MouseWheel(object sender, MouseWheelEventArgs e)
@@ -58,6 +72,15 @@ public partial class ImagePreviewWindow : Window
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
         if (e.Key == Key.Escape) Close();
+        if (_history is null || e.Key is not (Key.Left or Key.Right)) return;
+        _index = (_index + (e.Key == Key.Right ? 1 : -1) + _history.Length) % _history.Length;
+        try
+        {
+            PreviewImage.Source = LoadBitmap(_history[_index]);
+            Title = $"截图结果 {_index + 1}/{_history.Length} · ← → 切换";
+            ResetView();
+        }
+        catch { Title = "图片无法读取，请切换其他结果"; }
     }
 
     private void ResetView()

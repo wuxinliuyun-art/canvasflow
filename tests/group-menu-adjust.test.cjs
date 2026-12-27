@@ -10,8 +10,7 @@ const path = require("node:path");
 const { test } = require("node:test");
 
 const root = path.join(__dirname, "..");
-const app = readFileSync(path.join(root, "app.js"), "utf8");
-const html = readFileSync(path.join(root, "index.html"), "utf8");
+const app = require("./canvas-source.cjs");
 
 test("节点右键菜单：收纳/重命名编组已移除，只留取消编组", () => {
   assert.ok(!app.includes("selectedGroupIds"), "单节点菜单的编组段辅助变量应随收纳/重命名项一起删除");
@@ -44,7 +43,45 @@ test("「打开生成图片所在文件夹」移到「在 PS 中编辑」之后"
   assert.ok(folder > psAi, "打开生成图片所在文件夹必须在 PS 编辑项之后（向下挪一位）");
 });
 
-test("?v= 基线：app.js 为日期标签格式（并行会话共享版本线）", () => {
-  // 领域惯例是"改谁才递增谁"：日期钉死会在跨天时误报，只校验标签格式
-  assert.match(html, /app\.js\?v=\d{8}-[a-z0-9]+/);
+
+test("节点菜单按用途分组，多选优先展示编组和排列，删除始终单独置底", () => {
+  const start = app.indexOf("    const selectionActions = [", app.indexOf("const hasSelectedConnections ="));
+  const end = app.indexOf("    showMenu(ev.clientX, ev.clientY, sections", start);
+  assert.ok(start >= 0 && end > start);
+  const sectionsFor = new Function("state", "selectedNode", "hasSelectedConnections", `
+    const window = { canvasflowDesktop: { launchInPs: true } };
+    const drawSelectedNodes = () => {}, vectorizeAction = () => {}, isGroupWithItems = false;
+    const extensionSources = selectedNode.generatedImage ? [selectedNode] : [];
+    const generationKeywordMenuItems = () => selectedNode.generatedImage ? [["提取生成所用关键词"]] : [];
+    const generationWorkflowMenuItems = () => selectedNode.hasWorkflowMeta ? [["还原作图流程"]] : [];
+    ${app.slice(start, end)}
+    return sections.filter(group => group.length).map(group => group.map(([label]) => label));
+  `);
+  const node = { type: "ai-image", id: "a", generatedImage: "data:image/png", outputPath: "a.png", canvasGroupId: "g", hasWorkflowMeta: true };
+  const state = { selected: new Set(["a"]), nodes: [node] };
+  assert.deepEqual(sectionsFor(state, node, true), [
+    ["复制图片", "另存为", "在 PS 中编辑", "打开生成图片所在文件夹"],
+    ["AI绘图", "拓展"], ["提取生成所用关键词", "还原作图流程", "保存为自定义图片"],
+    ["复制节点", "取消编组", "切换启用/停用", "断开连接"], ["删除节点"]
+  ]);
+  assert.deepEqual(sectionsFor({selected:new Set(["b"]), nodes:[]}, {type:"ai-image"}, false),
+    [["AI绘图"], ["复制节点"], ["删除节点"]]);
+  state.selected.add("b");
+  assert.deepEqual(sectionsFor(state, node, true)[0], ["创建编组", "多任务", "依次连接", "对齐所选节点", "保存为自定义组件"]);
+});
+
+test("空分组和设置中隐藏的分组不产生额外分隔线", () => {
+  const start = app.indexOf("  const sections = grouped ? items : [items];");
+  const end = app.indexOf("  menu.style.left", start);
+  assert.ok(start > 0 && end > start);
+  const render = new Function("items","grouped", `
+    const output = [], menu = { get childElementCount() { return output.length; }, appendChild() { output.push("|"); } };
+    const document = { createElement: () => ({setAttribute(){}}) };
+    const filterContextMenuItems = items => items.filter(item => item !== "hidden");
+    const buildMenu = (menu, visible) => output.push(...visible);
+    ${app.slice(start,end)}
+    return output;
+  `);
+  assert.deepEqual(render([[], ["a"], ["hidden"], [], ["b"], []], true), ["a","|","b"]);
+  assert.deepEqual(render(["a","b"], false), ["a","b"]);
 });

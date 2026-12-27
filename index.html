@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CanvasFlow — Visual AI Image Workflow</title>
-  <link rel="stylesheet" href="styles.css?v=20261127-parallelhelp2">
-  <link rel="stylesheet" href="modules/vector-workbench.css?v=20261202-vector12">
+  <link rel="stylesheet" href="styles.css?v=20261227-b3e910f1d65b">
+  <link rel="stylesheet" href="modules/vector-workbench.css?v=20261227-21d0773a5782">
 </head>
 <body>
   <div id="app" class="app theme-dark">
@@ -23,25 +23,110 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5V6A2.5 2.5 0 0 1 6 3.5h4l2 2h6A2.5 2.5 0 0 1 20.5 8v1"/><path d="M4 9.5h16.5l-2.2 8.2a2.5 2.5 0 0 1-2.4 1.8H6.1a2.5 2.5 0 0 1-2.4-3.1L4 9.5Z"/></svg>
         </button>
         <button id="themeBtn" class="track-icon-btn" title="皮肤切换" aria-label="皮肤切换">☾</button>
-        <button id="shortcutHelpBtn" class="track-icon-btn shortcut-help-btn" title="快捷键说明" aria-label="快捷键说明"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M18 9h.01M7 13h.01M11 13h.01M15 13h.01M7 16h10"/></svg></button>
-        <button id="portfolioBtn" class="track-icon-btn" type="button" title="作品集" aria-label="作品集"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3h8v2M8 10h8M8 14h8"/></svg></button>
-        <button id="examplesBtn" class="track-icon-btn" title="案例" aria-label="案例">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        <button id="folioOpen" class="track-icon-btn" type="button" title="AI 绘图 · 作品集" aria-label="AI 绘图 · 作品集"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3h8v2M8 10h8M8 14h8"/></svg>
         </button>
         <button id="settingsBtn" class="track-icon-btn" title="设置" aria-label="设置">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 8.97 4.6a1.7 1.7 0 0 0 1.03-1.52V3h4v.08A1.7 1.7 0 0 0 15.03 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.52 1H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"/></svg>
         </button>
       </div>
     </header>
+    <button id="bookOpen" hidden type="button">旧版画布作品集</button>
+    <dialog id="folioPanel" aria-labelledby="folioTitle">
+      <header><strong id="folioTitle">作品集</strong><select id="pfProject" aria-label="切换作品集"></select>
+        <button id="pfNew">新建</button><button id="pfRename">重命名</button><button id="pfBackup">保存工程</button><button id="pfRestore">导入工程</button><input type="file" hidden id="pfJSON" accept=".json"><button id="pfPreview">整体预览</button><button id="pfExport">导出 HTML</button>
+        <form method="dialog"><button>返回画布</button></form></header>
+      <div class="pf-layout">
+      <aside><strong>参考资产</strong><div id="pfAssets"></div>
+        <div class="pf-row"><strong>作品页面</strong><button id="pfAdd">＋ 新页</button></div>
+        <div id="pfList"></div><button id="pfOutline">添加标准目录</button>
+      </aside>
+      <main><div class="pf-row"><strong id="pfName"></strong><span id="pfSaved" role="status"></span></div>
+        <div id="pfImage" title="点击放大查看"></div><div id="pfStatus" role="status"></div>
+        <div class="pf-row"><span>历史版本</span><select id="pfVersions" aria-label="选择历史版本"></select>
+        <button id="pfAccept" class="primary">确认并继续</button></div>
+      </main>
+      <aside><div id="pfPageTools">
+        <label>页面标题<input id="pfTitle" maxlength="80"></label>
+        <div class="pf-row"><button id="pfUp">上移</button><button id="pfDown">下移</button><button id="pfDuplicate">复制</button><button id="pfRemove">移除</button></div>
+        <label class="pf-check"><input type="checkbox" id="pfInclude">参与导出</label>
+      </div>
+      <label>全局风格<textarea id="pfStyle" rows="2" placeholder="系列共用的配色、字体与构图要求"></textarea></label>
+      <label>页面比例<select id="pfRatio"><option>16:9</option><option>3:2</option><option>4:3</option><option>1:1</option><option>9:16</option></select></label>
+      <div class="pf-row"><button id="pfImport">导入成图</button><button id="folioCut">本地抠图</button></div>
+      <input hidden id="pfFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <button id="pfRef">上传参考图</button>
+      <p id="folioHint"></p><strong>本页参考图</strong>
+      <div id="folioRefs"></div>
+      <label>设计要求<textarea rows="3" id="folioBrief" placeholder="描述产品、构图或需要修改的细节"></textarea></label>
+      <p id="folioNotice" role="status"></p>
+      <button id="pfRun" class="primary">生成当前页 · 2K × 1</button>
+      </aside></div>
+      <dialog id="pfGallery"><form method="dialog"><button>关闭预览</button></form><div></div></dialog>
+    </dialog>
+    <dialog id="bookPanel" aria-labelledby="bookTitle">
+      <header><strong id="bookTitle">作品集</strong><span id="bkProject"></span>
+        <button id="bkPlan" class="primary" title="仅搭建节点，不提交绘图任务">整套串联到画布</button><button id="bkPreview">整体预览</button><button id="bkExport">导出 HTML</button>
+        <form method="dialog"><button>返回画布</button></form></header>
+      <div class="bk-layout">
+      <aside><strong>参考资产</strong><div id="bkAssets"></div>
+        <div class="bk-row"><strong>作品页面</strong><button id="bkAdd">＋ 新页</button></div>
+        <div id="bkList"></div><button id="bkOutline">添加标准目录</button>
+      </aside>
+      <main><div class="bk-row"><strong id="bkName"></strong><button id="bkLocate">定位画布节点</button></div>
+        <div id="bkImage" title="点击放大查看"></div><div id="bkStatus" role="status"></div>
+        <div class="bk-row"><span>历史版本</span><select id="bkVersions" aria-label="选择历史版本"></select>
+        <button id="bkAccept" class="primary">确认并继续</button></div>
+      </main>
+      <aside><div id="bkPageTools">
+        <label>页面标题<input id="bkTitle" maxlength="80"></label>
+        <div class="bk-row"><button id="bkUp">上移</button><button id="bkDown">下移</button><button id="bkDuplicate">复制</button><button id="bkRemove">移除</button></div>
+        <label class="bk-check"><input type="checkbox" id="bkInclude">参与导出</label>
+      </div>
+      <label>全局风格<textarea id="bkStyle" rows="2" placeholder="系列共用的配色、字体与构图要求"></textarea></label>
+      <label>页面比例<select id="bkRatio"><option>16:9</option><option>3:2</option><option>4:3</option><option>1:1</option><option>9:16</option></select></label>
+      <div class="bk-row"><button id="bkImport">导入成图</button><button id="bkUse">采用画布选图</button></div>
+      <input hidden id="bkFile" type="file" accept="image/png,image/jpeg,image/webp">
+      <button id="bkRef">上传参考图</button>
+      <label>制作阶段<select id="bookStep">
+        <option>01　白底标准图</option><option>02　产品六视图</option>
+        <option>03　风格样板页</option><option>04　系列内页</option>
+      </select></label>
+      <p id="bookHint"></p>
+      <strong>项目参考图</strong>
+      <p>上传参考图或从画布选图后指定用途。白底图、六视图和风格样板各保存一张，选「忽略」后保存可解除绑定。</p>
+      <div id="bookRefs"></div>
+      <div class="book-actions">
+        <button id="bookSave" type="button">确认并保存参考图</button>
+        <button id="bookCut" type="button">创建白底图抠图节点</button>
+      </div>
+      <label>设计要求<textarea rows="3" id="bookBrief" placeholder="描述产品、构图或需要修改的细节"></textarea></label>
+      <p id="bookNotice" role="status"></p>
+      <button id="bkRun" class="primary">生成当前页 · 2K × 1</button><button id="bookCreate">仅创建串联节点</button>
+      <details><summary>旧版工具</summary>
+        <button id="portfolioBtn">内置作品集</button>
+        <button id="portfolioOpenBtn">本地作品集工作室</button>
+      </details>
+      </aside></div>
+      <dialog id="bkGallery"><form method="dialog"><button>关闭预览</button></form><div></div></dialog>
+    </dialog>
+    <dialog id="portfolioWorkspace" class="portfolio-workspace" aria-label="作品集">
+      <header class="portfolio-workspace-header">
+        <button id="portfolioCloseBtn" type="button">返回画布</button>
+        <strong>作品集</strong>
+      </header>
+      <div id="portfolioConnection" class="portfolio-connection">
+        <p id="portfolioStatus" role="status"></p>
+        <button id="portfolioRetryBtn" type="button">重新连接</button>
+      </div>
+      <iframe id="portfolioFrame" class="hidden" title="作品集工作区" sandbox="allow-scripts allow-same-origin allow-downloads allow-modals"></iframe>
+    </dialog>
 
     <div id="progressPanel" class="progress-panel hidden">
       <div class="progress-row">
         <span id="progressLabel">准备导出</span>
         <span id="progressPercent">0%</span>
-        <button id="batchCancelAllBtn" class="batch-cancel-btn hidden" title="取消所有任务">取消全部</button>
       </div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
-      <div id="batchTaskList" class="batch-task-list hidden"></div>
     </div>
 
     <main id="viewport" class="viewport" tabindex="0">
@@ -93,6 +178,13 @@
       </div>
     </div>
 
+    <div class="canvas-help-dock utility-track" aria-label="画布帮助">
+      <button id="canvasOnboardingBtn" type="button">新手引导</button>
+        <button id="examplesBtn" class="track-icon-btn" title="案例" aria-label="案例">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+        </button>
+        <button id="shortcutHelpBtn" class="track-icon-btn shortcut-help-btn" title="快捷键说明" aria-label="快捷键说明"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M18 9h.01M7 13h.01M11 13h.01M15 13h.01M7 16h10"/></svg></button>
+    </div>
     <aside id="examplesPanel" class="examples-panel hidden" aria-label="案例">
       <div class="examples-head">
         <div><strong>案例</strong><span>点击卡片，在当前画布插入对应案例编组</span></div>
@@ -126,7 +218,7 @@
             <button type="button" data-ui-language="zh-CN" aria-label="简体中文" aria-pressed="false" lang="zh-CN">CN</button>
             <button type="button" data-ui-language="en" aria-label="English" aria-pressed="false" lang="en">EN</button>
           </div>
-          <button id="closeSettingsBtn" class="icon-btn" title="关闭">×</button>
+          <button id="closeSettingsBtn" class="icon-btn" title="关闭" aria-label="关闭">×</button>
         </div>
       </div>
       <div class="settings-layout">
@@ -136,7 +228,7 @@
           <button class="settings-tab-btn" data-tab="ai"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.1 3.1L16 7.2l-2.9 1.1L12 11.5l-1.1-3.2L8 7.2l2.9-1.1L12 3zM18 13l.8 2.2L21 16l-2.2.8L18 19l-.8-2.2L15 16l2.2-.8L18 13zM6 12l.7 1.8 1.8.7-1.8.7L6 17l-.7-1.8-1.8-.7 1.8-.7L6 12z"/></svg></span><span>AI绘图</span></button>
           <button class="settings-tab-btn" data-tab="aichat"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4zM8 9h8M8 12h5"/></svg></span><span>AI对话</span></button>
           <button class="settings-tab-btn" data-tab="screenshot"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v10H4z"/><circle cx="12" cy="13" r="3.5"/><path d="M7 3H3v4M17 3h4v4"/></svg></span><span>截图工具</span></button>
-          <button class="settings-tab-btn" data-tab="assets"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 5v14M15 4l4 16"/></svg></span><span>素材库</span></button>
+          <button class="settings-tab-btn" data-tab="assets"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 5v14M15 4l4 16"/></svg></span><span>关键词模板</span></button>
           <button class="settings-tab-btn" data-tab="variables"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h4M5 12h4M5 18h4M12 6h7M12 12h7M12 18h7"/></svg></span><span>变量库</span></button>
           <button class="settings-tab-btn" data-tab="extensions"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6L19 9l-4.8 1.4L12 15l-2.2-4.6L5 9l4.8-1.4L12 3zM19 15l1.1 2.3L22 18l-1.9.7L19 21l-1.1-2.3L16 18l1.9-.7L19 15z"/></svg></span><span>拓展</span></button>
           <button class="settings-tab-btn" data-tab="export"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10.5H4zM4 8.5 7 5h5l2 3.5M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></span><span>保存</span></button>
@@ -170,14 +262,6 @@
           </div>
           <label class="check-row"><input id="aiResultAsImageNodeToggle" type="checkbox"><span>AI 绘图结果新建图片节点并连线</span></label>
         </section>
-        <section class="settings-card">
-          <h3>右键菜单节点</h3>
-          <p class="setting-desc">关闭后只隐藏画布右键菜单中的新建入口，已有节点不受影响。</p>
-          <label class="check-row"><input id="showBrowserNodeMenuToggle" type="checkbox" checked><span>显示浏览器生图节点</span></label>
-          <label class="check-row"><input id="showLocalSdNodeMenuToggle" type="checkbox" checked><span>显示本地 SD 节点</span></label>
-          <label class="check-row"><input id="showScreenshotNodeMenuToggle" type="checkbox" checked><span>显示截图功能节点</span></label>
-        </section>
-
         <section class="settings-card update-settings-card">
           <div class="update-settings-head"><div><h3>软件更新</h3><p class="setting-desc">界面更新可直接下载、校验并切换；宿主程序变化时使用完整安装包。</p></div><button id="checkUpdateBtn">检查更新</button></div>
           <div id="updateStatus" class="update-status">当前版本：正在读取…</div>
@@ -202,7 +286,7 @@
       </div>
 
       <div class="tab-page hidden" data-tab="assets">
-        <div class="settings-page-head settings-page-head-row"><div><h2>素材库</h2><p>保存常用图文和节点组合，所有项目均可使用；创建出的节点是独立副本。</p></div><div class="custom-library-actions"><button id="exportLibraryJsonBtn" class="library-icon-btn" title="导出素材" aria-label="导出素材"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button><button id="importLibraryJsonBtn" class="library-icon-btn" title="导入素材" aria-label="导入素材"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5V6A2.5 2.5 0 0 1 6 3.5h4l2 2h6A2.5 2.5 0 0 1 20.5 8v1"/><path d="M4 9.5h16.5l-2.2 8.2a2.5 2.5 0 0 1-2.4 1.8H6.1a2.5 2.5 0 0 1-2.4-3.1L4 9.5Z"/></svg></button><input id="importLibraryJsonInput" type="file" accept=".cflow,.json,application/json" hidden></div></div>
+        <div class="settings-page-head settings-page-head-row"><div><h2>关键词模板</h2><p>保存常用图文和节点组合，所有项目均可使用；创建出的节点是独立副本。</p></div><div class="custom-library-actions"><button id="exportLibraryJsonBtn" class="library-icon-btn" title="导出素材" aria-label="导出素材"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button><button id="importLibraryJsonBtn" class="library-icon-btn" title="导入素材" aria-label="导入素材"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5V6A2.5 2.5 0 0 1 6 3.5h4l2 2h6A2.5 2.5 0 0 1 20.5 8v1"/><path d="M4 9.5h16.5l-2.2 8.2a2.5 2.5 0 0 1-2.4 1.8H6.1a2.5 2.5 0 0 1-2.4-3.1L4 9.5Z"/></svg></button><input id="importLibraryJsonInput" type="file" accept=".cflow,.json,application/json" hidden></div></div>
         <div class="asset-type-tabs"><button class="asset-type-btn active" data-asset-tab="text">自定义文字</button><button class="asset-type-btn" data-asset-tab="image">自定义图片</button><button class="asset-type-btn" data-asset-tab="multi">自定义组件</button></div>
         <section class="asset-pane" data-asset-pane="text">
           <div class="asset-pane-head"><div><h3>自定义文字</h3><p>保存可重复使用的完整多行文字。</p></div><button id="newCustomTextBtn" class="primary">＋ 新建文字</button></div>
@@ -228,11 +312,12 @@
       </div>
 
       <div class="tab-page hidden" data-tab="variables">
-        <div class="settings-page-head settings-page-head-row"><div><h2>变量库</h2><p>定义所有项目共用的变量和单选值；写在文字节点里（变量名前后留空格）即可自动变成可切换的下拉选项。</p></div><button id="newVariableDefinitionBtn" class="primary" type="button">＋ 新建变量</button></div>
+        <div class="settings-page-head settings-page-head-row"><div><h2>变量库</h2><p>打开右侧「全局」开关，所有项目都能使用该变量。关闭后仅当前项目可用。文字节点中，变量名前后留空格即可显示下拉选项。</p></div><button id="newVariableDefinitionBtn" class="primary" type="button">＋ 新建变量</button></div>
         <div id="variableDefinitionsList" class="variable-definitions-list"></div>
         <section id="variableDefinitionEditor" class="settings-card variable-definition-editor hidden">
           <label>变量名<input id="variableDefinitionName" type="text" placeholder="例如：产品"></label>
           <p class="setting-desc">文字节点识别规则：变量名前后需要有空格（位于文字首尾也可以），如「红色 发色 长发」可识别，「红色发色长发」不识别。</p>
+          <label class="check-row"><input type="checkbox" id="variableIsGlobal"><span>全局变量（所有项目共用）</span></label>
           <label>可选值（每行一个）<textarea id="variableDefinitionOptions" rows="7" placeholder=""></textarea></label>
           <div class="asset-editor-actions"><button id="variableDefinitionCancelBtn" type="button">取消</button><button id="variableDefinitionSaveBtn" class="primary" type="button">保存变量</button></div>
         </section>
@@ -350,7 +435,7 @@
         </section>
         <section class="settings-card">
           <h3>右键菜单管理</h3>
-          <p class="setting-desc">取消勾选可隐藏画布空白处右键菜单中的对应选项，立即生效。粘贴、文字/图片/AI绘图/AI视频/对话等基础入口与「拓展」为常驻项，不在此列。</p>
+          <p class="setting-desc">取消勾选可隐藏画布空白处右键菜单中的对应选项，立即生效。粘贴、添加文字、添加图片、添加 AI 绘图和「拓展」始终显示。</p>
           <div id="menuManagerList" class="menu-manager-list"></div>
           <div class="menu-manager-actions"><button id="menuManagerResetBtn" type="button">全部恢复显示</button></div>
         </section>
@@ -421,6 +506,9 @@
           <label for="defaultSizeSelect">默认比例
             <select id="defaultSizeSelect"></select>
           </label>
+          <label for="defaultBananaMediaSelect" class="hidden">默认参考图精度
+            <select id="defaultBananaMediaSelect"></select>
+          </label>
           <label for="generationConcurrencyInput">生成并发数（1–5）
             <input id="generationConcurrencyInput" type="number" min="1" max="5" step="1" value="5">
           </label>
@@ -474,7 +562,7 @@
       </div>
 
       <div class="tab-page hidden" data-tab="screenshot">
-        <div class="settings-page-head"><h2>截图工具</h2><p>截取固定屏幕区域，并使用默认提示词快速发送 AI 绘图任务。</p></div>
+        <div class="settings-page-head"><h2>截图工具</h2><p>截图重新框选，发送时自动截取上次区域。每个画布仅使用一个截图功能节点提供提示词和绘图参数。</p></div>
         <section class="settings-card">
           <button id="openScreenshotToolBtn" class="primary" type="button">打开截图窗口</button>
         </section>
@@ -495,7 +583,7 @@
       <div class="tab-page hidden" data-tab="tutorial">
         <div class="settings-page-head"><h2>使用教程</h2><p>新手引导与内置案例。</p></div>
         <section class="settings-card onboarding-settings-card">
-          <div class="onboarding-settings-head"><div><h3>新手引导</h3><p class="setting-desc">重新查看项目、底部操作区、右上工具和 API Key 设置说明。</p></div><button id="replayOnboardingBtn" type="button">查看新手引导</button></div>
+          <div class="onboarding-settings-head"><div><h3>新手引导</h3><p class="setting-desc">观看空白处右键创建文生图工作流的演示，了解画布操作和 API Key 设置。</p></div><button id="replayOnboardingBtn" type="button">查看新手引导</button></div>
         </section>
         <section class="settings-card onboarding-settings-card">
           <div class="onboarding-settings-head"><div><h3>内置案例</h3><p class="setting-desc">常见用法已做成案例，点开后在当前画布插入对应编组。</p></div><button id="examplesOpenBtn" type="button">打开案例面板</button></div>
@@ -511,15 +599,15 @@
   </aside>
 
     <div id="shortcutPopover" class="shortcut-popover hidden">
-      <div class="shortcut-popover-head"><div><span>Keyboard</span><strong>快捷键说明</strong></div><button id="shortcutPopoverClose" title="关闭">×</button></div>
-    <div class="shortcut-list"><div class="shortcut-row"><b>Delete</b><span>删除选中节点和相关连线</span></div><div class="shortcut-row"><b>Ctrl / Cmd + Z</b><span>撤销</span></div><div class="shortcut-row"><b>Ctrl / Cmd + Y</b><span>重做</span></div><div class="shortcut-row"><b>Ctrl / Cmd + S</b><span>保存项目 .cflow</span></div><div class="shortcut-row"><b>Ctrl / Cmd + C / X</b><span>复制或剪切选中节点</span></div><div class="shortcut-row"><b>Ctrl / Cmd + V</b><span>粘贴节点、文字或图片</span></div><div class="shortcut-row"><b>Ctrl / Cmd + G</b><span>将选中节点创建为编组</span></div><div class="shortcut-row"><b>Shift + 点击</b><span>多选节点</span></div><div class="shortcut-row"><b>Space + 拖拽</b><span>平移画布</span></div><div class="shortcut-row"><b>Alt + 拖拽</b><span>划线切断连线；同时划中两条连线时自动桥接两端节点</span></div><div class="shortcut-row"><b>鼠标滚轮</b><span>缩放画布</span></div></div>
+      <div class="shortcut-popover-head"><div><span>Keyboard</span><strong>快捷键说明</strong></div><button id="shortcutPopoverClose" title="关闭" aria-label="关闭">×</button></div>
+    <div class="shortcut-list"><div class="shortcut-row"><b>Delete</b><span>删除选中节点和相关连线</span></div><div class="shortcut-row"><b>Ctrl + Z</b><span>撤销</span></div><div class="shortcut-row"><b>Ctrl + Y</b><span>重做</span></div><div class="shortcut-row"><b>Ctrl + S</b><span>保存项目 .cflow</span></div><div class="shortcut-row"><b>Ctrl + C / X</b><span>复制或剪切选中节点</span></div><div class="shortcut-row"><b>Ctrl + V</b><span>粘贴节点、文字或图片</span></div><div class="shortcut-row"><b>Ctrl + G</b><span>将选中节点创建为编组</span></div><div class="shortcut-row"><b>Shift + 点击</b><span>多选节点</span></div><div class="shortcut-row"><b>Space + 拖拽</b><span>平移画布</span></div><div class="shortcut-row"><b>Alt + 拖拽</b><span>划线切断连线；同时划中两条连线时自动桥接两端节点</span></div><div class="shortcut-row"><b>鼠标滚轮</b><span>缩放画布</span></div></div>
     </div>
 
     <div id="contextMenu" class="context-menu hidden"></div>
     <input id="loadJsonInput" type="file" accept=".cflow,.json,application/json" hidden>
     <div id="libraryImportDialog" class="library-import-dialog hidden" role="dialog" aria-modal="true">
       <div class="library-import-panel">
-        <div class="library-import-head"><strong>导入自定义图文</strong><button id="libraryImportCloseBtn" title="关闭">×</button></div>
+        <div class="library-import-head"><strong>导入自定义图文</strong><button id="libraryImportCloseBtn" title="关闭" aria-label="关闭">×</button></div>
         <label>来源项目<select id="libraryImportSource"></select></label>
         <div id="libraryImportItems" class="library-import-items"></div>
         <div class="library-import-actions"><button id="libraryImportCancelBtn">取消</button><button id="libraryImportConfirmBtn" class="primary">导入所选内容</button></div>
@@ -551,6 +639,7 @@
     <div class="onboarding-mask onboarding-mask-left" aria-hidden="true"></div>
     <div id="onboardingTargetBlocker" class="onboarding-target-blocker" aria-hidden="true"></div>
     <div id="onboardingSpotlight" class="onboarding-spotlight" aria-hidden="true"></div>
+    <div id="onboardingCueRing" class="onboarding-cue-ring hidden" aria-hidden="true"></div>
     <section id="onboardingCard" class="onboarding-card" tabindex="-1">
       <div class="onboarding-card-head">
         <span id="onboardingProgress" class="onboarding-progress">1 / 4</span>
@@ -583,28 +672,27 @@
       <aside id="editorPalette" class="editor-quick-palette" aria-label="调色盘">
         <div id="editorPaletteBody" class="quick-palette-body"></div>
       </aside>
-      <div id="lightboxPaletteTools" class="quick-palette" role="group" aria-label="换色工具">
-        <div class="quick-palette-row">
-          <button id="lightboxRegionHue" class="lightbox-icon-btn" type="button" title="材质颜色修改" aria-label="材质颜色修改"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="15" cy="6.5" r="1"/><circle cx="17.5" cy="10" r="1"/></svg></button>
-          <button id="lightboxPaintFill" class="lightbox-icon-btn" type="button" title="草图上色" aria-label="草图上色" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 11-7-7-7 7a2 2 0 0 0 0 3l4 4a2 2 0 0 0 3 0l7-7ZM7 3l5 5M4 12h13M22 18a2 2 0 0 1-4 0c0-1 2-3 2-3s2 2 2 3Z"/></svg></button>
+      <div id="lightboxPaletteTools" class="quick-palette" role="group" aria-label="绘图工具">
+        <div id="lightboxMainTools" class="lightbox-tool-grid" role="group" aria-label="标注与上色">
+          <button id="lightboxPaintPointer" class="active lightbox-icon-btn" type="button" title="鼠标" aria-label="鼠标"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 3 14 10-7 1-3 7z"/></svg></button>
+          <button id="lightboxPaintBrush" class="lightbox-icon-btn" type="button" title="标注画笔" aria-label="标注画笔"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.33" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(12 12) scale(0.86) translate(-12 -12)"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></g></svg></button>
+          <button id="lightboxPaintArrow" class="lightbox-icon-btn" type="button" title="箭头" aria-label="箭头"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M9.5 4H20v10.5"/></svg></button>
+          <button id="lightboxPaintRect" class="lightbox-icon-btn" type="button" title="方框" aria-label="方框"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="13" rx="1.6"/></svg></button>
+          <button id="lightboxPaintEraser" class="lightbox-icon-btn" type="button" aria-pressed="false" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4-4a2 2 0 0 1 0-3L14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21ZM5 12l7 7M7 21h15"/></svg></button>
           <button id="lightboxColorBrush" class="lightbox-icon-btn" type="button" title="自由上色笔刷" aria-label="自由上色笔刷" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V4a3 3 0 0 1 6 0v7M5 11h14v5H5zM6 16v6h12v-6M10 19v3M14 19v3"/></svg></button>
           <button id="lightboxColorPicker" class="lightbox-icon-btn" type="button" title="吸管取色" aria-label="吸管取色" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 7 5 5M14 5l2-2a3 3 0 0 1 4 4l-2 2M14 9l-9 9v3h3l9-9"/></svg></button>
-          <button id="lightboxPaintEraser" class="lightbox-icon-btn" type="button" aria-pressed="false" title="橡皮擦" aria-label="橡皮擦"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4-4a2 2 0 0 1 0-3L14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21ZM5 12l7 7M7 21h15"/></svg></button>
+          <button id="lightboxRegionHue" class="lightbox-icon-btn" type="button" title="材质颜色修改" aria-label="材质颜色修改"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.5" r="1"/><circle cx="15" cy="6.5" r="1"/><circle cx="17.5" cy="10" r="1"/></svg></button>
+          <button id="lightboxPenTool" class="lightbox-pen-entry" type="button" aria-pressed="false" title="点击加点，拖拽拉出贝塞尔手柄">钢笔选区</button>
         </div>
-
-        <div id="lightboxToolColor" class="quick-palette-row hidden"></div>
+        <div id="lightboxPaintOptions" class="lightbox-paint-options hidden">
+          <label id="lightboxPaintColorField">颜色 <input id="lightboxPaintColor" type="color" value="#ff3b30"></label>
+          <label id="lightboxPaintSizeField">大小 <input id="lightboxPaintSize" type="range" min="4" max="120" value="36" title="快捷键：[ 缩小，] 放大" aria-label="画笔大小；左方括号缩小，右方括号放大"></label>
+        </div>
         <section id="lightboxColorBrushOptions" class="lightbox-color-brush-options hidden" aria-label="自由上色笔刷设置"><strong>自由上色</strong></section>
-        <div id="lightboxFillOptions" class="hidden">
-          <div id="lightboxFillAdjustment" class="lightbox-toolbar-section hidden" role="group" aria-label="微调当前选区">
-          <label id="lightboxFillToleranceField" title="颜色差异在此范围内的相邻像素视为同一区域">容差 <input id="lightboxFillTolerance" type="range" min="0" max="20" value="5"><span id="lightboxFillToleranceValue" class="lightbox-readout">5</span></label>
-          <label id="lightboxFillLineWidthField" title="区域内不超过此宽度的线条（排线、辅助线）会被一并填满；更粗的深色实线作为边界">忽略细线 <input id="lightboxFillLineWidth" type="range" min="0" max="12" value="3"><span id="lightboxFillLineWidthValue" class="lightbox-readout">3px</span></label>
-            <button id="lightboxFillAdjustmentDone" type="button">完成微调</button>
-          </div>
-        </div>
-        <div id="lightboxSketchOptions" class="hidden">
-          <label class="lightbox-check"><input id="lightboxSketchPrepare" type="checkbox">草图前处理</label>
-          <label class="lightbox-check"><input id="lightboxFillKeepLines" type="checkbox" checked>保留线稿</label>
-        </div>
+        <section class="lightbox-selection-options" aria-label="钢笔与选区">
+          <label>选区方式 <select id="lightboxSelectionOperation"><option value="replace">新建选区</option><option value="add">加选</option><option value="subtract">减选</option></select></label>
+          <div class="lightbox-selection-actions"><button id="lightboxPenClose" type="button" disabled>闭合路径</button><button id="lightboxSelectionClear" type="button" disabled>取消选区</button><button id="lightboxSelectionFill" type="button" disabled>填充选区</button></div>
+        </section>
       </div>
     </div>
     <canvas id="lightboxPaintCanvas" class="lightbox-paint-canvas hidden"></canvas>
@@ -621,22 +709,6 @@
       </div>
     </div>
     <div id="lightboxPaintToolbar" class="lightbox-paint-toolbar hidden">
-      <div id="lightboxMainTools" class="lightbox-toolbar-section lightbox-main-tools" role="group" aria-label="图片编辑">
-        <button id="lightboxPaintPointer" class="active lightbox-icon-btn" type="button" title="鼠标" aria-label="鼠标"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m5 3 14 10-7 1-3 7z"/></svg></button>
-        <button id="lightboxPaintBrush" class="lightbox-icon-btn" type="button" title="画笔" aria-label="画笔"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.33" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(12 12) scale(0.86) translate(-12 -12)"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></g></svg></button>
-        <button id="lightboxPaintArrow" class="lightbox-icon-btn" type="button" title="箭头" aria-label="箭头"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4"/><path d="M9.5 4H20v10.5"/></svg></button>
-        <button id="lightboxPaintRect" class="lightbox-icon-btn" type="button" title="方框" aria-label="方框"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="13" rx="1.6"/></svg></button>
-        <div id="lightboxPaintOptions" class="lightbox-toolbar-section lightbox-paint-options">
-          <label id="lightboxPaintColorField">颜色 <input id="lightboxPaintColor" type="color" value="#ff3b30"></label>
-          <label id="lightboxPaintSizeField">大小 <input id="lightboxPaintSize" type="range" min="4" max="120" value="36" title="快捷键：[ 缩小，] 放大" aria-label="画笔大小；左方括号缩小，右方括号放大"></label>
-        </div>
-      </div>
-        <section class="lightbox-selection-options" aria-label="钢笔与选区">
-          <button id="lightboxPenTool" type="button" aria-pressed="false" title="点击加点，拖拽拉出贝塞尔手柄">钢笔选区</button>
-          <label>选区方式 <select id="lightboxSelectionOperation"><option value="replace">新建选区</option><option value="add">加选</option><option value="subtract">减选</option></select></label>
-          <div class="lightbox-selection-actions"><button id="lightboxPenClose" type="button" disabled>闭合路径</button><button id="lightboxSelectionClear" type="button" disabled>取消选区</button><button id="lightboxSelectionFill" type="button" disabled>填充选区</button></div>
-        </section>
-      <div class="lightbox-toolbar-divider" aria-hidden="true"></div>
       <button id="lightboxPaintUndo" type="button" disabled>撤销</button>
       <button id="lightboxImageReset" type="button" title="恢复图片适应窗口的缩放与位置，不修改编辑内容">图片复位</button>
       <div class="lightbox-toolbar-actions">
@@ -646,30 +718,15 @@
     </div>
 
     <div id="lightboxCanvasPicker" class="lightbox-canvas-picker hidden">
-      <div class="lightbox-canvas-picker-head"><strong>从画布置入</strong><button id="lightboxCanvasPickerClose" type="button" title="关闭">×</button></div>
+      <div class="lightbox-canvas-picker-head"><strong>从画布置入</strong><button id="lightboxCanvasPickerClose" type="button" title="关闭" aria-label="关闭">×</button></div>
       <div id="lightboxCanvasPickerList" class="lightbox-canvas-picker-list"></div>
     </div>
     <button id="lightboxPaintBtn" class="lightbox-paint-btn hidden" title="绘制、置入或镜像图片">编辑图片</button>
-    <button id="lightboxClose" class="lightbox-close" title="关闭">×</button>
+    <button id="lightboxClose" class="lightbox-close" title="关闭" aria-label="关闭">×</button>
     <button id="lightboxPrev" class="lightbox-nav lightbox-prev hidden" title="上一张">‹</button>
     <button id="lightboxNext" class="lightbox-nav lightbox-next hidden" title="下一张">›</button>
     <span id="lightboxCounter" class="lightbox-counter hidden"></span>
     <div id="lightboxDots" class="lightbox-dots hidden"></div>
-  </div>
-
-  <div id="executeDialog" class="execute-dialog hidden">
-    <div class="execute-dialog-bg"></div>
-    <div class="execute-dialog-panel">
-      <div class="execute-dialog-head">
-        <strong id="executeTitle">执行 AI 绘图</strong>
-        <button id="executeClose" class="icon-btn" title="关闭">×</button>
-      </div>
-      <div id="executeList" class="execute-list"></div>
-      <div class="execute-dialog-actions">
-        <button id="executeCancelBtn">取消</button>
-        <button id="executeRunBtn" class="primary">全部执行</button>
-      </div>
-    </div>
   </div>
 
   <dialog id="updatePromptDialog" class="update-prompt-dialog" aria-labelledby="updatePromptTitle">
@@ -689,24 +746,89 @@
       <ol>
         <li><strong>准备一套颜色</strong>。选色系、饱和度和明度，再点「按条件生成配色条」。也可以用「自定义」添加颜色，或在调色盘节点中从参考图「提取颜色」。</li>
         <li><strong>选色或收藏</strong>。点击生成的色块即可选色，色号会显示在颜色详情里。已收藏的颜色可以通过调色盘名称切换和复用。</li>
-        <li><strong>给图片上色</strong>。双击图片打开编辑器，选好颜色后点目标区域，也可以直接把色块拖到区域上。黑白图默认用草图上色，彩色图默认用材质变色。</li>
+        <li><strong>给图片上色</strong>。双击图片打开编辑器，从调色盘选色，使用「材质颜色修改」或「自由上色笔刷」给产品上色。</li>
         <li><strong>用笔刷标色</strong>。点调色盘下方的自由上色笔刷即可涂画，用橡皮擦去颜色。完成后点「确认并生成节点」，可把配色稿接给 AI 绘图。</li>
       </ol>
       <div class="update-prompt-actions"><button type="submit" autofocus>知道了</button></div>
     </form>
   </dialog>
-  <script src="model-catalog.js?v=20261224-banana3ext"></script>
-  <script src="canvas-runtime.js?v=20261224-banana3ext"></script>
-  <script src="modules/local-sd.js?v=20261114-sdpanel1"></script>
-  <script src="modules/fill-selection.js?v=20261118-penentry7"></script>
-  <script src="modules/image-annotations.js?v=20261107-ann-data2"></script>
+  <script src="model-catalog.js?v=20261227-280624ee9c4a"></script>
+  <script src="canvas-runtime.js?v=20261227-280624ee9c4a"></script>
+  <script src="modules/local-sd.js?v=20261227-bb5939b67469"></script>
+  <script src="modules/fill-selection.js?v=20261227-586e727e77c0"></script>
+  <script src="modules/image-annotations.js?v=20261227-ee4a3c263fa4"></script>
   <script src="dev-flag.js"></script>
-  <script src="modules/vector-trace-core.js?v=20261202-vector11"></script>
-  <script src="modules/vector-workbench.js?v=20261202-vector12"></script>
-  <script src="app.js?v=20261224-banana3ext"></script>
-  <script src="modules/manual-matting.js?v=20261115-mmlocal1"></script>
-  <script src="modules/canvas-examples.js?v=20261125-settingsen1"></script>
-  <script src="modules/region-hue.js?v=20261123-regionsel1"></script>
-  <script src="modules/portfolio-launcher.js?v=20261201-shared-drawing"></script>
+  <script src="modules/vector-trace-core.js?v=20261227-e069b8a24865"></script>
+  <script src="modules/vector-workbench.js?v=20261227-d1529cf5bf8a"></script>
+  <script src="modules/canvas-edges.js?v=20261227-ef1f4bfa3cb3"></script>
+  <script src="modules/node-images.js?v=20261227-b07267279338"></script>
+  <script src="modules/screenshot.js?v=20261227-a370df736e51"></script>
+  <script src="modules/ui-language.js?v=20261227-50489a231f8b"></script>
+  <script src="modules/ui/dialogs.js?v=20261227-a1d77fe74bbd"></script>
+  <script src="modules/ui/shared.js?v=20261227-bc42cfd9997d"></script>
+  <script src="modules/ui/menus.js?v=20261227-6c7ab5940b00"></script>
+  <script src="modules/ui/settings.js?v=20261227-ab4547329253"></script>
+  <script src="modules/core/state.js?v=20261227-b7ffe128e1f6"></script>
+  <script src="modules/core/history.js?v=20261227-2140bc4b3861"></script>
+  <script src="modules/core/storage.js?v=20261227-96f00fbf09c8"></script>
+  <script src="modules/nodes/registry.js?v=20261227-068add3a2987"></script>
+  <script src="modules/nodes/palette.js?v=20261227-2b8e65bb21aa"></script>
+  <script src="modules/nodes/text.js?v=20261227-599dea4a7dcf"></script>
+  <script src="modules/nodes/chat.js?v=20261227-2be7f0351d5d"></script>
+  <script src="modules/nodes/browser.js?v=20261227-21a218ec3efe"></script>
+  <script src="modules/nodes/image.js?v=20261227-9492c68bd3bc"></script>
+  <script src="modules/nodes/ai-image.js?v=20261227-189f89686660"></script>
+  <script src="modules/nodes/ai-video.js?v=20261227-b38ed87a2b34"></script>
+  <script src="modules/nodes/angle.js?v=20261227-4d9a5bee4cf3"></script>
+  <script src="modules/nodes/screenshot.js?v=20261227-a278aca6bb5e"></script>
+  <script src="modules/nodes/tools.js?v=20261227-a848bc814e60"></script>
+  <script src="modules/nodes/inputs.js?v=20261227-8107ca5a6dd2"></script>
+  <script src="modules/ai/models.js?v=20261227-a91a3281a63f"></script>
+  <script src="modules/ai/references.js?v=20261227-431fce26617d"></script>
+  <script src="modules/ai/providers/agtoken.js?v=20261227-95f8ec52f9af"></script>
+  <script src="modules/ai/providers/apimart.js?v=20261227-fe8e9118214c"></script>
+  <script src="modules/ai/service.js?v=20261227-09f3d44ac060"></script>
+  <script src="modules/ai/queue.js?v=20261227-888dc0d6b851"></script>
+  <script src="modules/ai/results.js?v=20261227-e9c751b24648"></script>
+  <script src="modules/ai/generation.js?v=20261227-a0acb484296d"></script>
+  <script src="modules/ai/video.js?v=20261227-a73a7a2054c1"></script>
+  <script src="modules/ai/settings.js?v=20261227-46b7a48d86f2"></script>
+  <script src="modules/editor/annotations.js?v=20261227-22c49ae0812e"></script>
+  <script src="modules/editor/session.js?v=20261227-d311a658e87f"></script>
+  <script src="modules/editor/paint.js?v=20261227-18dfb7630c0f"></script>
+  <script src="modules/editor/selection.js?v=20261227-91f7257add3a"></script>
+  <script src="modules/editor/canvas-bridge.js?v=20261227-cd099bf58023"></script>
+  <script src="modules/editor/history.js?v=20261227-8a1875d3206d"></script>
+  <script src="modules/editor/fill.js?v=20261227-aab9180695d8"></script>
+  <script src="modules/editor/bindings.js?v=20261227-6e9367904844"></script>
+  <script src="modules/editor/palette.js?v=20261227-b4aaaea101c1"></script>
+  <script src="modules/editor/palette-extraction.js?v=20261227-13a7d9c00dfb"></script>
+  <script src="modules/features/library.js?v=20261227-511a412ca573"></script>
+  <script src="modules/features/variables.js?v=20261227-32d018c51cb4"></script>
+  <script src="modules/features/templates.js?v=20261227-bc59cbf1593c"></script>
+  <script src="modules/features/projects.js?v=20261227-eddfa3098ef2"></script>
+  <script src="modules/features/examples.js?v=20261227-4956eb9b0dea"></script>
+  <script src="modules/features/onboarding.js?v=20261227-ed7d00aa182b"></script>
+  <script src="modules/features/mcp.js?v=20261227-ac980436e521"></script>
+  <script src="modules/features/assets.js?v=20261227-e70d1d59fe9b"></script>
+  <script src="modules/features/folder-import.js?v=20261227-efe9b7fc69f9"></script>
+  <script src="modules/features/project-files.js?v=20261227-f15cd0a0f0a6"></script>
+  <script src="modules/canvas/drag.js?v=20261227-282e9793aad2"></script>
+  <script src="modules/canvas/layout.js?v=20261227-206e654ea829"></script>
+  <script src="modules/canvas/groups.js?v=20261227-98356fa327b7"></script>
+  <script src="modules/canvas/commands.js?v=20261227-95f286e9b8d9"></script>
+  <script src="modules/canvas/clipboard.js?v=20261227-c6ec5e7c5955"></script>
+  <script src="modules/canvas/edges.js?v=20261227-b34791ec3ebc"></script>
+  <script src="modules/canvas/render.js?v=20261227-dc6836569cc4"></script>
+  <script src="modules/canvas/minimap.js?v=20261227-2af050038d73"></script>
+  <script src="modules/canvas/annotations.js?v=20261227-79f3531eca41"></script>
+  <script src="modules/canvas/node-events.js?v=20261227-da80eed3cb8a"></script>
+  <script src="modules/canvas/group-run.js?v=20261227-9ffc363d834e"></script>
+  <script src="app.js?v=20261227-8ab9a873f3f0"></script>
+  <script src="modules/book-studio.js?v=20261227-4fc79a623fa2"></script>
+  <script src="modules/manual-matting.js?v=20261227-97ec42144388"></script>
+  <script src="modules/canvas-examples.js?v=20261227-e0e48a267884"></script>
+  <script src="modules/region-hue.js?v=20261227-c4121ae9ce1c"></script>
+  <script src="modules/portfolio-launcher.js?v=20261227-d5bf4583088e"></script>
 </body>
 </html>

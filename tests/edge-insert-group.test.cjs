@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync(require.resolve('../app.js'), 'utf8');
+const source = require("./canvas-source.cjs");
 
 function slice(startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -17,7 +17,7 @@ function slice(startMarker, endMarker) {
 
 // 编组核心（含 canvasGroupBounds/canvasGroupMembers）+ 插入函数 + 可插入判定
 const GROUP_CODE = slice('const CANVAS_GROUP_PAD_X', 'function ungroupNode(');
-const INSERT_CODE = slice('function insertNodeIntoEdge(', 'function renameEdge(');
+const INSERT_CODE = slice('function insertNodeIntoEdge(', 'function disconnectEdges(');
 const INSERTABLE_CODE = slice('function edgeInsertableNode(', '// 文字节点重合合并');
 
 function makeContext({ nodes, edges, frames = {} }) {
@@ -50,6 +50,8 @@ function makeContext({ nodes, edges, frames = {} }) {
     isAutoMattingTool: () => false,
   };
   vm.createContext(context);
+  require("./canvas-fixtures.cjs").loadCommands(context);
+  require('./canvas-fixtures.cjs').loadEdges(context);
   for (const code of [GROUP_CODE, INSERTABLE_CODE, INSERT_CODE]) vm.runInContext(code, context);
   return { context, state, history, toasts };
 }

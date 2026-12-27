@@ -4,9 +4,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const source = require("./canvas-source.cjs");
 const start = source.indexOf("function syncTextNodeScrollEdges(");
-const end = source.indexOf('els.nodes.addEventListener("input"', start);
+const end = source.indexOf('function inputTextNode(', start);
 assert.ok(start >= 0 && end > start, "scroll edge sync block should exist in app.js");
 
 function makeScroller(scrollTop, clientHeight, scrollHeight) {

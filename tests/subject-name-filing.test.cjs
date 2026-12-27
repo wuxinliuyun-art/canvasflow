@@ -11,7 +11,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const ROOT = path.join(__dirname, "..");
-const APP_SOURCE = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
+const APP_SOURCE = require("./canvas-source.cjs");
 const SERVER_SOURCE = fs.readFileSync(path.join(ROOT, "server.js"), "utf8");
 
 // 提取平衡花括号的顶层函数源码（本文件锚定的函数均不含不成对花括号字符串）
@@ -39,6 +39,8 @@ for (const signature of [
   "function extensionFor(name, mime)",
   "function safeName(name)",
   "function promptSubjectNameLabels(prompt)",
+  "function generationFileStem(task, prefix, fallback)",
+  "function videoResultFileName(task)",
   "function generatedResultFileName(task, node, dataUrl)",
 ]) {
   vm.runInContext(extractFunction(APP_SOURCE, signature), context);
@@ -153,4 +155,10 @@ test("保存接口对无冲突文件按原名保存", () => {
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("视频文件名保留 vid 前缀和独立的缺省序号", () => {
+  const videoName = vm.runInContext("videoResultFileName", context);
+  assert.match(videoName({ id: "q8", projectName: "示例" }), /^\d{6}-示例-vid008\.mp4$/);
+  assert.match(videoName({ resultOrder: 4 }), /^\d{6}-项目-vid001\.mp4$/);
 });
