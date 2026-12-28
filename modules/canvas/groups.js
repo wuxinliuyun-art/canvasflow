@@ -171,6 +171,19 @@ function selectCanvasNode(id, additive = false) {
   state.selectedCanvasGroupId = "";
 }
 
+function selectCanvasFrameForDrag(groupId) {
+  const members = canvasGroupMembers(groupId);
+  if (members.length < 2) return [];
+  // 外框已完整包含在混合选区中时，拖动它与拖动已选节点一致。
+  if (state.selected.size > members.length && members.every(node => state.selected.has(node.id))) {
+    state.selectedCanvasGroupId = "";
+    return selectedNodes();
+  }
+  state.selected = new Set(members.map(node => node.id));
+  state.selectedCanvasGroupId = groupId;
+  return members;
+}
+
 function canvasDragGroupFrames(nodes) {
   const ids = new Set(nodes.map(node => node.id));
   const groups = new Set(nodes.map(node => node.canvasGroupId).filter(Boolean));

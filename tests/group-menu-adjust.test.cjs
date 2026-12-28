@@ -49,6 +49,8 @@ test("节点菜单按用途分组，多选优先展示编组和排列，删除�
   const end = app.indexOf("    showMenu(ev.clientX, ev.clientY, sections", start);
   assert.ok(start >= 0 && end > start);
   const sectionsFor = new Function("state", "selectedNode", "hasSelectedConnections", `
+    const selectedNodes = () => state.nodes.filter(node => state.selected.has(node.id));
+    ${app.slice(app.indexOf("function imageLinkActions()"), app.indexOf("function imageLinkControl("))}
     const window = { canvasflowDesktop: { launchInPs: true } };
     const drawSelectedNodes = () => {}, vectorizeAction = () => {}, isGroupWithItems = false;
     const extensionSources = selectedNode.generatedImage ? [selectedNode] : [];
@@ -68,6 +70,8 @@ test("节点菜单按用途分组，多选优先展示编组和排列，删除�
     [["AI绘图"], ["复制节点"], ["删除节点"]]);
   state.selected.add("b");
   assert.deepEqual(sectionsFor(state, node, true)[0], ["创建编组", "多任务", "依次连接", "对齐所选节点", "保存为自定义组件"]);
+  state.nodes.push({id:"b",type:"ai-image"});
+  assert.equal(sectionsFor(state, node, true)[0][0], "统一 AI 生图参数");
 });
 
 test("空分组和设置中隐藏的分组不产生额外分隔线", () => {

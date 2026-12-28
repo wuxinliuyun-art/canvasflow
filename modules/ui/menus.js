@@ -13,13 +13,18 @@ function bindCanvasContextMenu() {
       const groupId = frameEl.dataset.groupId;
       const members = canvasGroupMembers(groupId);
       if (members.length >= 2) {
-        state.selected = new Set(members.map(node => node.id));
-        state.selectedCanvasGroupId = groupId;
+        if (!members.every(node => state.selected.has(node.id))) {
+          state.selected = new Set(members.map(node => node.id));
+        }
+        state.selectedCanvasGroupId = state.selected.size === members.length ? groupId : "";
         showMenu(ev.clientX, ev.clientY, [
-          ...(members.some(node => node.type === "ai-image") ? [["批量修改编组绘图参数", () => editCanvasBatch(members.filter(node => node.type === "ai-image"))]] : []),
+          ...imageLinkActions(),
           [canvasGroupIsCollapsed(groupId) ? "展开编组" : "收纳编组", () => toggleCanvasGroupCollapse(groupId, !canvasGroupIsCollapsed(groupId))],
           ["重命名编组", () => beginCanvasGroupRename(groupId)],
-          ["取消编组", () => ungroupCanvasSelection()],
+          ["取消编组", () => {
+            state.selected = new Set(members.map(node => node.id));
+            ungroupCanvasSelection();
+          }],
         ]);
         renderNodes();
       }
@@ -51,6 +56,7 @@ function bindCanvasContextMenu() {
       };
       const hasSelectedConnections = state.edges.some(edge => state.selected.has(edge.from.node) || state.selected.has(edge.to.node));
       const selectionActions = [
+        ...imageLinkActions(),
         ...(state.selected.size > 1 ? [["创建编组", () => groupCanvasSelection()], ["多任务", () => groupSelection()]] : []),
         ...(state.selected.size > 1 ? [["依次连接", () => connectSelectionInSequence()]] : []),
         ...(state.selected.size > 1 ? [["对齐所选节点", () => tidyNodes()]] : []),
@@ -107,6 +113,7 @@ function bindCanvasContextMenu() {
       const hasSelectionConnections = state.edges.some(edge => state.selected.has(edge.from.node) || state.selected.has(edge.to.node));
       items.push(
         ["保存为自定义组件", () => saveSelectionAsMultiNodeTemplate()],
+        ...imageLinkActions(),
         ["创建编组", () => groupCanvasSelection()],
         ["多任务", () => groupSelection()],
         ["依次连接", () => connectSelectionInSequence()],

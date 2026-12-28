@@ -114,6 +114,14 @@ async function submitAgtokenGeneration(prompt, imageUrls, node) {
 }
 
 function agtokenVideoPayload({ settings, entry, prompt, duration, images, videoUrls, task }) {
+  if (entry.wanInput) {
+    return {
+      model: settings._model,
+      input: { prompt, ...(images.length ? { media: images.map(url => ({ type: "reference_image", url })) } : {}) },
+      parameters: { resolution: settings._videoResolution.toUpperCase(), ratio: settings._videoRatio,
+        duration, audio: true, watermark: false },
+    };
+  }
   if (videoUrls.length) {
     // agtoken Seedance 兼容接口（文档明确的参考视频通道）：多模态素材走 content[]，顶层平铺；
     // 图片按 reference_image、参考视频按 reference_video 入 content（URL 来自 apimart 上传通道，公网可抓）；
@@ -138,10 +146,10 @@ function agtokenVideoPayload({ settings, entry, prompt, duration, images, videoU
     prompt,
     images,
     duration,
-    seconds: duration,
+    seconds: String(duration),
     metadata: {
       ratio: settings._videoRatio || "16:9",
-      resolution: String(settings._videoResolution || "1080p").toLowerCase(),
+      resolution: String(settings._videoResolution || "480p").toLowerCase(),
       generate_audio: settings._videoAudio !== false,
       watermark: false,
     },

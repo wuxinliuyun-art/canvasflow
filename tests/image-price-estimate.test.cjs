@@ -52,13 +52,13 @@ test("牌价数值回归：agtoken 分档/官渠/nano，APIMart ext 分档", () 
   assert.equal(agtoken["gpt-image-2官渠"].pricePerImage, 0.15);
   assert.equal(agtoken["gpt-image-2.5-sunburst官渠"].pricePerImage, 0.15);
   assert.equal(agtoken["nano-banana-2"].pricePerImage, 0.1);
-  assert.equal(agtoken["nano-banana-pro"].pricePerImage, 0.1);
+  assert.equal(agtoken["nano-banana-pro"], undefined);
   // flare/sunburst 走 gpt-image-2.5-ext 的 version_resolution 牌价
   assert.deepEqual(apimart["gpt-image-2.5-flare"].priceByResolution, { "1k": 0.010625, "2k": 0.0375, "4k": 0.05 });
   assert.deepEqual(apimart["gpt-image-2.5-sunburst"].priceByResolution, { "1k": 0.010625, "2k": 0.0375, "4k": 0.05 });
   assert.deepEqual(apimart["gpt-image-2"].priceByResolution, { "1k": 0.010625, "2k": 0.01875, "4k": 0.0275 });
   assert.deepEqual(apimart["gemini-3.1-flash-image-preview"].priceByResolution, { "1k": 0.015, "2k": 0.0175, "4k": 0.0225 });
-  assert.deepEqual(apimart["gemini-3-pro-image-preview"].priceByResolution, { "1k": 0.0375, "2k": 0.0375, "4k": 0.05 });
+  assert.equal(apimart["gemini-3-pro-image-preview"], undefined);
   assert.equal(apimart.midjourney.pricePerCall, 0.0563);
 });
 
@@ -90,7 +90,7 @@ test("APIMart flare/sunburst 启用 quality 五档，与 agtoken 同款", () => 
 
 test("接线：ext 提交透传 quality、价格行不再估算", () => {
   const app = require("./canvas-source.cjs").replace(/\r\n/g, "\n");
-  assert.ok(app.includes("(extVersion && modelSupportsQuality(node._model))"), "ext 分支应按目录声明透传 quality");
+  assert.ok(app.includes("(extVersion && modelSupportsQuality(node._model, apiType))"), "ext 分支应按目录声明透传 quality");
   assert.ok(!app.includes("aiNodePriceEstimateText"), "估算函数及调用应移除");
   assert.ok(!app.includes("预计约"), "不再显示预计金额");
 });

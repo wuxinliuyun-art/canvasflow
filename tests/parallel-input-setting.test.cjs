@@ -29,6 +29,16 @@ function harness(enabled, direct = false) {
   vm.runInContext(block('collectUpstreamForAI') + '\n' + block('splitMultiInputAiNode'), context);
   return { context, state, collect: () => JSON.parse(JSON.stringify(context.collectUpstreamForAI('ai'))) };
 }
+test('可灵首尾帧：先接文字、再逆序接两张图片仍按画布从左到右取图', () => {
+  const h = harness(false, true);
+  vm.runInContext(fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8'), h.context);
+  h.context.videoCatalogEntry = id => h.context.window.CANVASFLOW_VIDEO_CATALOG.models.find(m => m.id === id);
+  Object.assign(h.state.nodes.find(n => n.id === 'ai'), { type: 'ai-video', _model: 'kling-v4.5-preview' });
+  const result = h.collect();
+  assert.deepEqual(result.texts, ['文字1', '文字2']);
+  assert.deepEqual(result.orderedRefs.map(ref => ref.image), ['图片1', '图片2']);
+});
+
 test('默认或关闭：用户示例分别生成两条支线，各带两张图片', () => {
   for (const enabled of [undefined, false]) {
     const result = harness(enabled).collect();

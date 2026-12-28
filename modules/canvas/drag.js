@@ -292,6 +292,12 @@ function intersects(a, b) {
   return a.x <= b.x + b.w && a.x + a.w >= b.x && a.y <= b.y + b.h && a.y + a.h >= b.y;
 }
 
+function canvasBoxSelection(start, end) {
+  const rect = normalizedRect(start, end);
+  return new Set(state.nodes.filter(node => intersects(rect, canvasGroupNodeRect(node))
+    && !(node.canvasGroupId && canvasGroupIsCollapsed(node.canvasGroupId))).map(node => node.id));
+}
+
 function updateSelectionBox() {
   const r = normalizedRect(selectionDraft.start, selectionDraft.end);
   els.selectionBox.classList.remove("hidden");
@@ -391,11 +397,9 @@ function bindViewportGestures() {
         else runCanvasGroup(groupFrame.dataset.groupId);
         return;
       }
-      const nodes = canvasGroupMembers(groupFrame.dataset.groupId);
+      const nodes = selectCanvasFrameForDrag(groupFrame.dataset.groupId);
       if (nodes.length < 2) return;
       ev.preventDefault();
-      state.selected = new Set(nodes.map(node => node.id));
-      state.selectedCanvasGroupId = groupFrame.dataset.groupId;
       drag = { type: "canvas-group", start: screenToWorld(ev.clientX, ev.clientY), moved: false, original: nodes.map(node => ({ id: node.id, x: node.x, y: node.y })), groupFrames: canvasDragGroupFrames(nodes) };
       selectionDraft = null;
       els.selectionBox.classList.add("hidden");
@@ -484,8 +488,7 @@ function bindViewportGestures() {
     if (selectionDraft) {
       selectionDraft.end = screenToWorld(ev.clientX, ev.clientY);
       updateSelectionBox();
-      const r = normalizedRect(selectionDraft.start, selectionDraft.end);
-      state.selected = new Set(state.nodes.filter(n => intersects(r, { x: n.x, y: n.y, w: n.w, h: n.h }) && !(n.canvasGroupId && canvasGroupIsCollapsed(n.canvasGroupId))).map(n => n.id));
+      state.selected = canvasBoxSelection(selectionDraft.start, selectionDraft.end);
       scheduleInteractiveRender({ selection: true });
     }
   });
@@ -567,6 +570,11 @@ function bindViewportGestures() {
       }
     }
     if (selectionDraft) {
+      const end = screenToWorld(ev.clientX, ev.clientY);
+      if (end.x !== selectionDraft.end.x || end.y !== selectionDraft.end.y) {
+        state.selected = canvasBoxSelection(selectionDraft.start, end);
+        scheduleInteractiveRender({ selection: true });
+      }
       selectionDraft = null;
       els.selectionBox.classList.add("hidden");
     }

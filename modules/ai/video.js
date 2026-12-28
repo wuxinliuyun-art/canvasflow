@@ -16,6 +16,7 @@ function enqueueVideoNode(nodeId) {
     toast("该视频节点已有等待或运行中的任务");
     return 0;
   }
+  const generationSettings = videoGenerationSettings(node);
   refreshAiVideoPrompt(nodeId);
   const upstream = collectUpstreamForAI(nodeId);
   const images = (upstream.orderedRefs || [])
@@ -24,6 +25,8 @@ function enqueueVideoNode(nodeId) {
     .slice(0, VIDEO_TASK_MAX_IMAGES);
   const prompt = upstream.texts.join("，");
   const entry = videoCatalogEntry(node._model);
+  const inputError = videoFrameInputError(entry, prompt, images.length);
+  if (inputError) { toast(inputError); return 0; }
   const allVideoRefs = collectVideoRefInputs(nodeId);
   const maxVideos = entry?.maxVideos || 0;
   // 目录未声明 maxVideos 的模型（agtoken Wan 系等）没有参考视频通道——先拒绝再截取，避免 slice(0,0) 短路成"全空"
@@ -41,7 +44,6 @@ function enqueueVideoNode(nodeId) {
   const runId = `run-${Date.now()}-${aiTaskQueue.nextId}`;
   node._queueRunId = runId;
   delete node._pendingVideoUrl;
-  const generationSettings = videoGenerationSettings(node);
   const task = {
     id: `q${aiTaskQueue.nextId++}`,
     kind: "video",
@@ -105,21 +107,68 @@ async function generateAiVideo(nodeId) {
 // apimart（/v1/videos/generations，参数顶层平铺）：
 //   duration = 时长整数；resolution/aspect_ratio 字面值按目录透传（各家大小写不同，勿统一转换）；
 //   图片按 imageMode 分流：reference = image_urls[] 多模态参考；first_frame = first_frame_image 首帧图（必须有图）。
+function videoFrameInputError(entry, prompt, count) {
+  if (entry?.imageMode !== "start_end") return "";
+  if (!prompt.trim()) return "可灵 4.5 需要提示词，请连接文字节点";
+  if (count > entry.maxImages) return "可灵 4.5 最多使用两张图，请只保留首帧和尾帧";
+  return "";
+}
+
+async function uploadVideoImage(dataUrl, key) {
+  const match = /^data:image\/(png|jpeg|webp|gif);base64,/i.exec(dataUrl);
+  if (!match) throw new Error("参考图需要 HTTPS 链接或 PNG、JPEG、WebP、GIF 图片");
+  const blob = await (await fetch(dataUrl)).blob();
+  if (blob.size > 30 * 1024 * 1024) throw new Error("参考图超过 APIMart 的 30MB 上传上限");
+  const form = new FormData();
+  form.append("file", blob, "reference." + match[1]);
+  const response = await fetch("https://api.apimart.ai/v1/uploads/images?retention_days=3", {
+    method: "POST", headers: { Authorization: "Bearer " + key }, body: form,
+    redirect: "error", signal: AbortSignal.timeout(120000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !/^https:\/\//i.test(result.url || "")) {
+    throw new Error("APIMart 参考图上传失败：" + (result.error?.message || result.message || "未获取 HTTPS 地址，请检查上传额度和密钥"));
+  }
+  return result.url;
+}
+
 async function submitVideoGeneration(task) {
   const settings = task.generationSettings || {};
   const entry = videoCatalogEntry(settings._model);
-  const apiType = entry?.apiType || "agtoken";
+  if (!entry) throw new Error("视频模型不可用，请重新选择模型");
+  const inputError = videoFrameInputError(entry, String(task.prompt || ""), task.orderedImages?.length || 0);
+  if (inputError) throw new Error(inputError);
+  const apiType = entry.apiType;
   const images = [];
   const maxImages = entry?.maxImages || VIDEO_TASK_MAX_IMAGES;
   for (const ref of (task.orderedImages || []).slice(0, maxImages)) {
     const dataUrl = await materializeReferenceImage(ref);
-    if (dataUrl) images.push(dataUrl);
+    if (!dataUrl) throw new Error("参考图读取失败，请重新选择图片");
+    images.push(dataUrl);
   }
   const prompt = String(task.prompt || "").trim();
   const maxVideos = entry?.maxVideos || 0;
   const rawVideoRefs = task.referenceVideos || [];
   if (rawVideoRefs.length && !maxVideos) throw new Error("当前模型不支持参考视频，请改用 Seedance 系模型（APIMart / AGToken 均可）");
   // 参考视频：发送前确保每条引用都有未过期的公网 URL（过期且有路径时按路径重新上传）
+  if (!prompt && (apiType === "agtoken" || /^MiniMax-|^seedance-2\.5$/.test(entry.id))) {
+    throw new Error("该视频模型需要提示词，请连接文字节点");
+  }
+  const seedance = apiType === "apimart" && entry.id.startsWith("seedance-");
+  const needsLinks = seedance || (apiType === "agtoken" && !entry.wanInput) || entry.id.startsWith("MiniMax-H3") || entry.imageMode === "start_end";
+  const needsUpload = url => seedance ? !/^(?:https?|asset):\/\//i.test(url) : !/^https:\/\//i.test(url);
+  const localImages = needsLinks ? images.filter(needsUpload) : [];
+  if (localImages.length) {
+    const key = activeApiKey("apimart");
+    if (!key) throw new Error("本地参考图需要 HTTPS 地址，请配置 APIMart 密钥用于图片上传");
+    const target = apiType === "agtoken" ? "AGToken" : "APIMart";
+    if (!window.confirm("将本次任务的 " + localImages.length + " 张参考图上传到 APIMart，生成公网链接供 " + target + " 使用。链接持有者可访问，保存 3 天，超过免费额度可能收费。是否继续？")) {
+      throw new Error("已取消上传，未提交视频任务");
+    }
+    for (const [i, url] of images.entries()) {
+      if (needsUpload(url)) images[i] = await uploadVideoImage(url, key);
+    }
+  }
   const videoUrls = [];
   for (const ref of rawVideoRefs.slice(0, maxVideos)) {
     const liveNode = findNode(ref.nodeId);
@@ -143,7 +192,7 @@ async function submitVideoGeneration(task) {
     throw new Error(resp.status === 404 ? "当前宿主不支持视频接口，请更新并重启服务或桌面程序" : message);
   }
   // agtoken：{data:{task_id}}；apimart：{code,data:[{status:"submitted",task_id}]}（data 是数组）
-  const taskId = data.task_id || data.data?.task_id || data.data?.[0]?.task_id || data.id || data.data?.id || data.data?.[0]?.id || "";
+  const taskId = data.task_id || data.data?.task_id || data.data?.[0]?.task_id || data.output?.task_id || data.id || data.data?.id || data.data?.[0]?.id || "";
   if (!taskId) throw new Error("视频任务未返回任务编号");
   return taskId;
 }
@@ -162,12 +211,20 @@ function extractVideoTaskInfo(data) {
   const errorNode = root.error || inner.error;
   const errorMessage = typeof errorNode === "string" ? errorNode : errorNode?.message || "";
   const failReason = pick(root.fail_reason, inner.fail_reason, errorMessage);
-  const statusRaw = String(pick(root.status, inner.status, root.task_status, inner.task_status, "")).toLowerCase();
+  const output = inner.output || root.output || {};
+  const statusRaw = String(pick(root.status, inner.status, root.task_status, inner.task_status, output.task_status, "")).toLowerCase();
   const status = /succeed|success|complet/.test(statusRaw) ? "succeeded"
     : /fail|error|cancel|expired/.test(statusRaw) ? "failed"
       : /progress|running|process|generat/.test(statusRaw) ? "running"
         : statusRaw ? "queued" : "";
-  const url = String(pick(root.url, inner.url, root.result_url, inner.result_url, content.video_url, root.video_url, inner.video_url) || "");
+  // APIMart 的 result.videos[].url 可能是链接数组。
+  const resultUrls = [inner, root, innerData].flatMap(layer => {
+    const videos = layer.result?.videos;
+    return Array.isArray(videos) ? videos.map(video => video?.url) : [];
+  });
+  const url = [...resultUrls, root.url, inner.url, root.result_url, inner.result_url,
+    content.video_url, root.video_url, inner.video_url, output.video_url]
+    .flat().find(value => typeof value === "string" && value.trim())?.trim() || "";
   const progressRaw = Number(String(pick(root.progress, inner.progress, 0)).replace("%", ""));
   const progress = Number.isFinite(progressRaw) && progressRaw > 0 ? Math.min(99, progressRaw) : null;
   return { status, url, progress, error: failReason };
@@ -190,8 +247,8 @@ async function pollVideoTask(taskId, onProgress = null, channel = "agtoken") {
     const info = extractVideoTaskInfo(data);
     if (info.error && info.status === "failed") throw new Error(info.error);
     if (info.status === "succeeded") {
+      if (!info.url) throw new Error(`视频生成完成但未返回成片链接，请先查询上游任务 ${taskId}，避免重复计费`);
       if (onProgress) onProgress(100);
-      if (!info.url) throw new Error("视频生成完成但未返回成片链接");
       return info.url;
     }
     if (info.status === "failed") throw new Error(info.error || "视频生成失败");
@@ -200,7 +257,7 @@ async function pollVideoTask(taskId, onProgress = null, channel = "agtoken") {
     const estimate = Math.min(92, 4 + elapsedMinutes * 12);
     if (onProgress) onProgress(info.progress ?? estimate);
   }
-  throw new Error(`视频生成超时（约 ${Math.round(VIDEO_TASK_MAX_ATTEMPTS * VIDEO_TASK_POLL_MS / 60000)} 分钟），任务可能仍在上游运行，可稍后重试`);
+  throw new Error(`视频查询超时（约 ${Math.round(VIDEO_TASK_MAX_ATTEMPTS * VIDEO_TASK_POLL_MS / 60000)} 分钟），请先查询上游任务 ${taskId}，避免重复计费`);
 }
 
 async function downloadVideoFile(url, task) {

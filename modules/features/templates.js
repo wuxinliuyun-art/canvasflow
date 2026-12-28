@@ -29,7 +29,7 @@ function renderLibraryList(kind, container) {
   bindLibraryDragSort(kind, container);
 }
 
-// 自定义节点和变量库共用拖拽手柄、落点指示与排序保存。
+// 自定义节点和关键词组件共用拖拽手柄、落点指示与排序保存。
 function bindLibraryDragSort(kind, container) {
   const dropIndicator = document.createElement("div");
   dropIndicator.className = "material-drop-indicator hidden";

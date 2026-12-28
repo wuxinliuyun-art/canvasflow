@@ -2648,6 +2648,17 @@ body.onboarding-step-project .project-shell > #newCanvasBtn { transition: none; 
   flex: none;
   cursor: help;
 }
+.node.ai-image .node-head .image-link-control {
+  width: auto;
+  max-width: 124px;
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--node-control);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
 .node-head-title { flex: 1 1 auto; min-width: 0; }
 .node-head-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; overflow: visible !important; }
 .node-help-button {
@@ -3575,6 +3586,12 @@ body.onboarding-api-step .settings-content { overflow: auto; }
 }
 
 /* ---------- AI 视频节点（ai-video） ---------- */
+.video-capabilities {
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border-radius: 8px;
+}
+.video-capabilities strong { color: var(--text); }
 .video-node-summary {
   padding: 8px 12px;
   border: 1px dashed var(--panel-2);
@@ -4665,7 +4682,7 @@ textarea:focus-visible {
   border-color: var(--border-strong);
 }
 .node.selected {
-  outline: 2px solid var(--selected);
+  outline: var(--node-selection-width, 2px) solid var(--primary);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--selected) 14%, transparent), var(--shadow-node);
 }

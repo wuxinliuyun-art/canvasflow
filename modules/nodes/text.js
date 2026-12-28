@@ -108,7 +108,7 @@ async function requestPromptOptimization(source, mode, modelId, signal) {
   if (!entry) throw new Error("所选优化模型不可用，请先在设置 → AI 对话中填写对应站点的 API Key");
   const payload = {
     apiType: entry.apiType,
-    model: entry.apiType === "custom" ? entry.model : entry.id,
+    model: entry.model || entry.id,
     stream: false,
     messages: buildPromptOptimizationMessages(source, mode),
   };
@@ -217,7 +217,7 @@ function variableNodeOutput(node) {
   return node.variableRows.map(resolvedVariableRow).filter(row => row.variableName && row.valueLabel).map(row => `${row.variableName}：${row.valueLabel}`).join("，");
 }
 
-// ===== 文字节点内嵌变量：文字内容中出现变量库名称时自动出现下拉，选择后按“值+变量名”展开 =====
+// ===== 文字节点内嵌变量：文字内容中出现关键词组件名称时自动出现下拉，选择后按“值+变量名”展开 =====
 function consolidateProject13ReferenceDescriptions() {
   const project = state.pages.find(page => page.id === "pmxnicilhv8y7p");
   const data = project?.data;
@@ -324,7 +324,7 @@ function textNodeBody(node) {
 function variableNodeBody(node) {
   normalizeVariableNode(node);
   if (!visibleVariables().length && !node.variableRows.some(row => row.variableNameSnapshot)) {
-    return `<div class="variable-node-empty">请先在设置 → 变量库中创建变量</div><button data-role="variable-add-row" class="variable-add-row" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>添加一行</span></button>`;
+    return `<div class="variable-node-empty">请先在设置 → 关键词组件中创建变量</div><button data-role="variable-add-row" class="variable-add-row" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>添加一行</span></button>`;
   } else {
     const rows = node.variableRows.map(row => {
       const resolved = resolvedVariableRow(row);

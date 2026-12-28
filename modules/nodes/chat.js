@@ -256,7 +256,7 @@ async function sendChatNodeMessage(nodeId, options = {}) {
   const userContent = imageDataUrls.length
     ? [{ type: "text", text: requestText }, ...imageDataUrls.map(url => ({ type: "image_url", image_url: { url } }))]
     : requestText;
-  const payload = { apiType: entry.apiType, model: entry.apiType === "custom" ? entry.model : node._chatModel, stream: false, messages: [...history, { role: "user", content: userContent }] };
+  const payload = { apiType: entry.apiType, model: entry.model || node._chatModel, stream: false, messages: [...history, { role: "user", content: userContent }] };
   authorizeChat(payload, entry);
 
   node._chatBusy = true;
@@ -973,7 +973,8 @@ function chatNodeBody(node, expanded = false) {
       + `<span class="chat-compact-card-foot"><span>打开侧边栏</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>`
       + `</button><span class="resize-handle" title="拖拽缩放"></span>`;
   }
-  const models = chatCatalogModels().map(model => `<option value="${escapeHtml(model.id)}" ${node._chatModel === model.id ? "selected" : ""}>${escapeHtml(model.label)}</option>`).join("") || '<option value="">请先填写 API Key</option>';
+  const choices = chatCatalogModels();
+  const models = (state.settings.chatMultiSite || choices.some(m => m.apiType === "custom") ? groupedModelOptions(choices, node._chatModel) : choices.map(model => `<option value="${escapeHtml(model.id)}" ${node._chatModel === model.id ? "selected" : ""}>${escapeHtml(model.label)}</option>`).join("")) || '<option value="">请先填写 API Key</option>';
   const expandTool = `<button class="chat-tool-btn" data-role="chat-expand" type="button" title="编辑对话" aria-label="展开编辑对话"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>`;
   const historyTool = busy
     ? `<button class="chat-tool-btn is-busy" data-role="chat-stop" type="button" title="停止生成" aria-label="停止生成"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>`

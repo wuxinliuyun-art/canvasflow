@@ -23,6 +23,7 @@ function applySettings() {
 }
 
 function syncSettingsPanel() {
+  for (const box of els.settings.querySelectorAll("[data-multi-site]")) box.checked = !!state.settings[box.dataset.multiSite];
   els.gridSize.value = state.settings.gridSize;
   els.canvasBg.value = state.settings.canvasBackground || "grid";
   syncCanvasPreferences();
@@ -43,6 +44,7 @@ function syncSettingsPanel() {
   els.defaultImageModelSelect.value = state.settings.defaultImageModel || "gpt-image-2.5-flare";
   if (els.generationConcurrencyInput) els.generationConcurrencyInput.value = aiGenerationConcurrency();
   applyApiTypeSettingsUi();
+  if (els.settings.querySelector('.settings-tab-btn.active[data-tab="aivideo"]')) renderVideoSettings();
   renderMenuManager();
   syncCustomMaterialsList();
   renderVariableDefinitions();
@@ -72,6 +74,7 @@ function switchSettingsTab(name) {
   }
   if (name === "appearance") syncUiColorInputs();
   if (name === "aichat") renderChatSettingsTab();
+  if (name === "aivideo") renderVideoSettings();
   if (name === "ai") renderImageModelManageList();
   if (name === "extensions") window.LocalSD?.syncSettings?.();
 }

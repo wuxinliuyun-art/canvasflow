@@ -416,7 +416,7 @@ function enqueueAiNode(nodeId, resultMode = "node-preview") {
 async function generateAiImage(nodeId) {
   const node = findNode(nodeId);
   if (!node || node.type !== "ai-image") return;
-  if (!activeApiKey()) {
+  if (!activeApiKey(state.settings.imageMultiSite ? node._imageSite : undefined)) {
     toast("请先在设置中填入 API Key");
     return;
   }

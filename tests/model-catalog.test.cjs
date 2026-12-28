@@ -19,7 +19,7 @@ test("AGToken does not offer the unavailable GPT Image 2 4K channel", () => {
 
 test("AGToken keeps 4K on image models with supported channels", () => {
   const catalog = loadCatalog();
-  for (const id of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "nano-banana-2", "nano-banana-pro"]) {
+  for (const id of ["gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "nano-banana-2"]) {
     const model = catalog.agtoken.models.find(entry => entry.id === id);
     assert(model.resolutions.includes("4k"), `${id} should keep 4K`);
   }

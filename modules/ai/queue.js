@@ -184,5 +184,5 @@ function manageQueuedTask(taskId, action) {
 
 function queuedGenerationSettings(node) {
   normalizeAiNodeSettings(node);
-  return { type: "ai-image", _model: node._model, _resolution: node._resolution, ...(node._outputPixels === 1600 ? { _outputPixels: 1600 } : {}), _quality: node._quality, _size: node._size, _count: node._count, _mjVersion: node._mjVersion, _mjSpeed: node._mjSpeed, _banana3: node._banana3 ? { ...node._banana3 } : undefined };
+  return { type: "ai-image", _apiType: node._imageSite || activeApiType(), _model: node._model, _resolution: node._resolution, ...(node._outputPixels === 1600 ? { _outputPixels: 1600 } : {}), _quality: node._quality, _size: node._size, _count: node._count, _mjVersion: node._mjVersion, _mjSpeed: node._mjSpeed, _banana3: node._banana3 ? { ...node._banana3 } : undefined };
 }

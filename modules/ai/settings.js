@@ -125,10 +125,11 @@ function renderChatModelToggleList() {
   const currentIds = chatBuiltinModelIds(chatSettingsSite);
   const rows = currentIds.map(id => {
     const entry = chatBuiltinModelEntry(chatSettingsSite, id);
+    const choice = chatChoiceId(chatSettingsSite, id);
     const label = entry.label || id;
     return `<div class="chat-model-row">`
-      + `<label class="check-row compact chat-model-toggle"><input type="checkbox" data-chat-model="${escapeHtml(id)}" ${disabled.includes(id) ? "" : "checked"} ${ready ? "" : "disabled"}><span>${escapeHtml(label)}${entry.note ? `<span class="chat-model-note">${escapeHtml(entry.note)}</span>` : ""}</span></label>`
-      + chatModelDefaultControlHtml(id, ready && !disabled.includes(id))
+      + `<label class="check-row compact chat-model-toggle"><input type="checkbox" data-chat-model="${escapeHtml(choice)}" ${disabled.includes(choice) ? "" : "checked"} ${ready ? "" : "disabled"}><span>${escapeHtml(label)}${entry.note ? `<span class="chat-model-note">${escapeHtml(entry.note)}</span>` : ""}</span></label>`
+      + chatModelDefaultControlHtml(choice, ready && !disabled.includes(choice))
       + `<button type="button" class="chat-model-remove" data-chat-model-delete="${escapeHtml(id)}" title="从列表移除此模型" aria-label="移除模型 ${escapeHtml(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
       + `</div>`;
   }).join("");
@@ -251,7 +252,7 @@ function chatAddPicked(site, panel) {
     if (!settings.chatSiteModels || typeof settings.chatSiteModels !== "object") settings.chatSiteModels = {};
     settings.chatSiteModels[site] = models;
     const disabled = new Set(settings.chatDisabledModels || []);
-    fresh.forEach(id => disabled.delete(id));
+    fresh.forEach(id => disabled.delete(chatChoiceId(site, id)));
     settings.chatDisabledModels = [...disabled];
     chatBuiltinPickerOpen = false;
   } else {
@@ -418,6 +419,7 @@ function renderChatCustomSiteList() {
 
 function renderChatSettingsTab() {
   if (!els.chatSiteSelect) return;
+  chatSettingsSite = activeChatSite();
   if (!["apimart", "agtoken", "custom"].includes(chatSettingsSite)) chatSettingsSite = "apimart";
   els.chatSiteSelect.innerHTML = [
     '<option value="apimart">APIMart</option>',
@@ -440,7 +442,132 @@ async function saveChatSiteKey() {
   toast(value ? "API Key 已保存" : "API Key 已清除");
 }
 
+function renderVideoSettings() {
+  const defaults = videoNodeDefaults();
+  const entry = videoCatalogEntry(defaults._model);
+  if (!entry) return;
+  const site = activeVideoSite();
+  $("videoSiteSelect").value = site;
+  const models = videoCatalogModels();
+  const options = models.map(m => [m.id, escapeHtml(m.label)]);
+  const durations = entry.durationLimitsByResolution?.[defaults._videoResolution] || entry.durations;
+  const field = (key, label, options) => `<label>${label}<select data-video-field="${key}">${selectOptions(options, String(defaults[key]))}</select></label>`;
+  $("videoDefaultsCard").innerHTML = [
+    videoSiteKeyReady(site) ? "" : '<span class="api-url-hint">请先在 AI 绘图设置中填写该站点的 API 密钥。</span>',
+    field("_model", "默认视频模型", options),
+    field("_videoResolution", "默认分辨率", entry.resolutions.map(r => [r, r.toUpperCase()])),
+    entry.ratios.length ? field("_videoRatio", "默认比例", entry.ratios.map(r => [r, r === "adaptive" ? "自适应" : r])) : "",
+    field("_videoDuration", "默认时长", durations.map(d => [String(d), d === -1 ? "智能" : d + " 秒"])),
+    entry.audio ? `<label class="check-row"><input type="checkbox" data-video-field="_videoAudio" ${defaults._videoAudio ? "checked" : ""}>默认生成声音</label>` : "",
+    `<span class="api-url-hint">${escapeHtml([entry.note, entry.tips].filter(Boolean).join(" "))}</span>`,
+  ].join("");
+  const rows = orderedVideoModels().filter(m => m.apiType === site).map(m => {
+      const id = escapeHtml(m.id);
+      const checked = !state.settings.hiddenVideoModels?.includes(m.id);
+      const control = m.id === defaults._model ? '<span class="chat-model-default-badge">默认</span>'
+        : `<button type="button" class="chat-model-setdefault" data-video-default="${id}" ${models.includes(m) ? "" : "disabled"}>设为默认</button>`;
+      return `<div class="chat-model-row" data-video-row="${id}">
+        <button type="button" class="material-drag-handle" draggable="true" title="拖动排序" aria-label="拖动排序">⋮⋮</button>
+        <label class="check-row compact chat-model-toggle"><input type="checkbox" data-video-toggle="${id}" ${checked ? "checked" : ""}>
+        <span>${escapeHtml(m.label)}<span class="chat-model-note">${escapeHtml(m.note || "")}</span></span></label>${control}</div>`;
+    }).join("");
+  $("videoModelManageList").innerHTML = chatToggleGroupHtml(site === "agtoken" ? "AGToken" : "APIMart", rows, videoSiteKeyReady(site));
+}
+
+function bindVideoSettings() {
+  const page = $("videoSettingsPage");
+  const picker = $("videoSiteSelect");
+  const otherSiteIds = ids => (ids || []).filter(id => videoCatalogEntry(id)?.apiType !== picker.value);
+  const save = (patch = {}, refresh = false) => {
+    const current = videoNodeDefaults();
+    const defaults = patch._model && patch._model !== current._model ? videoModelDefaults(videoCatalogEntry(patch._model)) : null;
+    const { videoFile, ...values } = videoNodeDefaults({ ...current, ...defaults, ...patch });
+    if (!refresh || state.settings.hiddenVideoModels?.includes(state.settings.videoDefaults?._model)) {
+      state.settings.videoDefaults = values;
+    }
+    pushHistory();
+    renderVideoSettings();
+    if (refresh) renderNodes();
+  };
+  $("videoModelCardToggle").onclick = event => {
+    const hidden = $("videoModelCardBody").classList.toggle("hidden");
+    event.currentTarget.setAttribute("aria-expanded", String(!hidden));
+  };
+  $("videoModelsReset").onclick = () => {
+    state.settings.hiddenVideoModels = otherSiteIds(state.settings.hiddenVideoModels);
+    state.settings.videoModelOrder = otherSiteIds(state.settings.videoModelOrder);
+    save({}, true);
+  };
+  page.onchange = ({ target }) => {
+    if (target === picker) {
+      const settings = state.settings;
+      const { videoFile, ...current } = videoNodeDefaults();
+      settings.videoDefaultsBySite = { ...settings.videoDefaultsBySite, [activeVideoSite()]: current };
+      settings.videoSite = picker.value;
+      settings.videoDefaults = settings.videoDefaultsBySite[picker.value] || {};
+      save({}, true);
+      return;
+    }
+    const { videoField, videoToggle } = target.dataset;
+    if (videoField) {
+      save({ [videoField]: target.type === "checkbox" ? target.checked : target.value });
+    } else if (videoToggle) {
+      const hidden = new Set(state.settings.hiddenVideoModels || []);
+      if (target.checked) hidden.delete(videoToggle);
+      else hidden.add(videoToggle);
+      const site = videoCatalogEntry(videoToggle).apiType;
+      if (!videoCatalog().models.some(m => m.apiType === site && !hidden.has(m.id))) {
+        target.checked = true;
+        return toast("每个站点至少保留一个视频模型");
+      }
+      state.settings.hiddenVideoModels = [...hidden];
+      save({}, true);
+    }
+  };
+  const list = $("videoModelManageList");
+  list.onclick = ({ target }) => {
+    if (target.dataset.videoDefault) save({ _model: target.dataset.videoDefault });
+  };
+  let source;
+  list.ondragstart = event => {
+    if (!event.target.matches(".material-drag-handle")) return;
+    source = event.target.closest("[data-video-row]");
+    event.dataTransfer.setData("text/plain", source.dataset.videoRow);
+    event.dataTransfer.effectAllowed = "move";
+  };
+  list.ondragover = event => {
+    const row = event.target.closest("[data-video-row]");
+    if (!source || !row || row.parentNode !== source.parentNode) return;
+    event.preventDefault();
+    if (row === source) return;
+    const rect = row.getBoundingClientRect();
+    row.parentNode.insertBefore(source, event.clientY > rect.top + rect.height / 2 ? row.nextSibling : row);
+  };
+  list.ondrop = event => {
+    if (!source) return;
+    event.preventDefault();
+    event.stopPropagation();
+    source = null;
+    const order = Array.from(list.querySelectorAll("[data-video-row]"), row => row.dataset.videoRow);
+    state.settings.videoModelOrder = [...otherSiteIds(state.settings.videoModelOrder), ...order];
+    save({}, true);
+  };
+  list.ondragend = () => {
+    if (source) renderVideoSettings();
+    source = null;
+  };
+}
+
 function bindModelSettings() {
+  for (const box of els.settings.querySelectorAll("[data-multi-site]")) {
+    box.onchange = () => {
+      state.settings[box.dataset.multiSite] = box.checked;
+      if (box.dataset.multiSite === "chatMultiSite") state.settings.chatSite = chatSettingsSite;
+      pushHistory();
+      renderNodes();
+    };
+  }
+  bindVideoSettings();
   els.apiTypeSelect.onchange = () => {
     state.settings.apiType = els.apiTypeSelect.value === "agtoken" ? "agtoken" : "apimart";
     console.info("[API类型] 切换为", state.settings.apiType);
@@ -496,6 +623,9 @@ function bindModelSettings() {
   if (els.chatSiteSelect) {
     els.chatSiteSelect.addEventListener("change", () => {
       chatSettingsSite = els.chatSiteSelect.value || "apimart";
+      state.settings.chatSite = chatSettingsSite;
+      pushHistory();
+      if (!state.settings.chatMultiSite) renderNodes();
       chatBuiltinPickerOpen = false;
       renderChatSiteKeyArea();
       renderChatModelToggleList();
@@ -543,7 +673,7 @@ function bindModelSettings() {
         const site = chatSettingsSite;
         if (!state.settings.chatSiteModels || typeof state.settings.chatSiteModels !== "object") state.settings.chatSiteModels = {};
         state.settings.chatSiteModels[site] = chatBuiltinModelIds(site).filter(item => item !== modelId);
-        state.settings.chatDisabledModels = (state.settings.chatDisabledModels || []).filter(item => item !== modelId);
+        state.settings.chatDisabledModels = (state.settings.chatDisabledModels || []).filter(item => item !== chatChoiceId(site, modelId));
         commitChatModels();
         return;
       }
@@ -552,7 +682,7 @@ function bindModelSettings() {
       const disableAll = event.target.closest("[data-chat-model-disable-all]");
       if (disableAll && chatSettingsSite !== "custom") {
         const set = new Set(state.settings.chatDisabledModels || []);
-        chatBuiltinModelIds(chatSettingsSite).forEach(id => set.add(id));
+        chatBuiltinModelIds(chatSettingsSite).forEach(id => set.add(chatChoiceId(chatSettingsSite, id)));
         state.settings.chatDisabledModels = [...set];
         commitChatModels();
         return;
@@ -626,6 +756,7 @@ function bindModelSettings() {
     els.chatAddCustomSiteBtn.addEventListener("click", () => {
       const site = { id: uid("cs"), name: "", baseUrl: "", modelNames: [], multimodal: false };
       state.settings.chatCustomSites = [...chatCustomSites(), site];
+      state.settings.chatSite = "custom";
       pushHistory();
       chatSettingsSite = "custom";
       renderChatSettingsTab();

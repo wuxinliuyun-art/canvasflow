@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CanvasFlow — Visual AI Image Workflow</title>
-  <link rel="stylesheet" href="styles.css?v=20261227-b3e910f1d65b">
+  <link rel="stylesheet" href="styles.css?v=20261228-c2c0668b8d80">
   <link rel="stylesheet" href="modules/vector-workbench.css?v=20261227-21d0773a5782">
 </head>
 <body>
@@ -23,46 +23,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5V6A2.5 2.5 0 0 1 6 3.5h4l2 2h6A2.5 2.5 0 0 1 20.5 8v1"/><path d="M4 9.5h16.5l-2.2 8.2a2.5 2.5 0 0 1-2.4 1.8H6.1a2.5 2.5 0 0 1-2.4-3.1L4 9.5Z"/></svg>
         </button>
         <button id="themeBtn" class="track-icon-btn" title="皮肤切换" aria-label="皮肤切换">☾</button>
-        <button id="folioOpen" class="track-icon-btn" type="button" title="AI 绘图 · 作品集" aria-label="AI 绘图 · 作品集"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 5V3h8v2M8 10h8M8 14h8"/></svg>
-        </button>
         <button id="settingsBtn" class="track-icon-btn" title="设置" aria-label="设置">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.97 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3.08 14H3v-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 8.97 4.6a1.7 1.7 0 0 0 1.03-1.52V3h4v.08A1.7 1.7 0 0 0 15.03 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.52 1H21v4h-.08A1.7 1.7 0 0 0 19.4 15z"/></svg>
         </button>
       </div>
     </header>
     <button id="bookOpen" hidden type="button">旧版画布作品集</button>
-    <dialog id="folioPanel" aria-labelledby="folioTitle">
-      <header><strong id="folioTitle">作品集</strong><select id="pfProject" aria-label="切换作品集"></select>
-        <button id="pfNew">新建</button><button id="pfRename">重命名</button><button id="pfBackup">保存工程</button><button id="pfRestore">导入工程</button><input type="file" hidden id="pfJSON" accept=".json"><button id="pfPreview">整体预览</button><button id="pfExport">导出 HTML</button>
-        <form method="dialog"><button>返回画布</button></form></header>
-      <div class="pf-layout">
-      <aside><strong>参考资产</strong><div id="pfAssets"></div>
-        <div class="pf-row"><strong>作品页面</strong><button id="pfAdd">＋ 新页</button></div>
-        <div id="pfList"></div><button id="pfOutline">添加标准目录</button>
-      </aside>
-      <main><div class="pf-row"><strong id="pfName"></strong><span id="pfSaved" role="status"></span></div>
-        <div id="pfImage" title="点击放大查看"></div><div id="pfStatus" role="status"></div>
-        <div class="pf-row"><span>历史版本</span><select id="pfVersions" aria-label="选择历史版本"></select>
-        <button id="pfAccept" class="primary">确认并继续</button></div>
-      </main>
-      <aside><div id="pfPageTools">
-        <label>页面标题<input id="pfTitle" maxlength="80"></label>
-        <div class="pf-row"><button id="pfUp">上移</button><button id="pfDown">下移</button><button id="pfDuplicate">复制</button><button id="pfRemove">移除</button></div>
-        <label class="pf-check"><input type="checkbox" id="pfInclude">参与导出</label>
-      </div>
-      <label>全局风格<textarea id="pfStyle" rows="2" placeholder="系列共用的配色、字体与构图要求"></textarea></label>
-      <label>页面比例<select id="pfRatio"><option>16:9</option><option>3:2</option><option>4:3</option><option>1:1</option><option>9:16</option></select></label>
-      <div class="pf-row"><button id="pfImport">导入成图</button><button id="folioCut">本地抠图</button></div>
-      <input hidden id="pfFile" type="file" accept="image/png,image/jpeg,image/webp">
-      <button id="pfRef">上传参考图</button>
-      <p id="folioHint"></p><strong>本页参考图</strong>
-      <div id="folioRefs"></div>
-      <label>设计要求<textarea rows="3" id="folioBrief" placeholder="描述产品、构图或需要修改的细节"></textarea></label>
-      <p id="folioNotice" role="status"></p>
-      <button id="pfRun" class="primary">生成当前页 · 2K × 1</button>
-      </aside></div>
-      <dialog id="pfGallery"><form method="dialog"><button>关闭预览</button></form><div></div></dialog>
-    </dialog>
     <dialog id="bookPanel" aria-labelledby="bookTitle">
       <header><strong id="bookTitle">作品集</strong><span id="bkProject"></span>
         <button id="bkPlan" class="primary" title="仅搭建节点，不提交绘图任务">整套串联到画布</button><button id="bkPreview">整体预览</button><button id="bkExport">导出 HTML</button>
@@ -226,10 +192,11 @@
           <button class="settings-tab-btn active" data-tab="general"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M14 4v6M4 17h4M12 17h8M8 14v6M4 12h2M10 12h10M6 9v6"/></svg></span><span>常规</span></button>
           <button class="settings-tab-btn" data-tab="appearance"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H12a2 2 0 0 1 0-4h6.5A2.5 2.5 0 0 0 21 9.5 9 9 0 0 0 12 3z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></svg></span><span>外观</span></button>
           <button class="settings-tab-btn" data-tab="ai"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.1 3.1L16 7.2l-2.9 1.1L12 11.5l-1.1-3.2L8 7.2l2.9-1.1L12 3zM18 13l.8 2.2L21 16l-2.2.8L18 19l-.8-2.2L15 16l2.2-.8L18 13zM6 12l.7 1.8 1.8.7-1.8.7L6 17l-.7-1.8-1.8-.7 1.8-.7L6 12z"/></svg></span><span>AI绘图</span></button>
+          <button class="settings-tab-btn" data-tab="aivideo"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span>AI视频</span></button>
           <button class="settings-tab-btn" data-tab="aichat"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H10l-5 4v-4H4zM8 9h8M8 12h5"/></svg></span><span>AI对话</span></button>
           <button class="settings-tab-btn" data-tab="screenshot"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v10H4z"/><circle cx="12" cy="13" r="3.5"/><path d="M7 3H3v4M17 3h4v4"/></svg></span><span>截图工具</span></button>
           <button class="settings-tab-btn" data-tab="assets"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 5v14M15 4l4 16"/></svg></span><span>关键词模板</span></button>
-          <button class="settings-tab-btn" data-tab="variables"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h4M5 12h4M5 18h4M12 6h7M12 12h7M12 18h7"/></svg></span><span>变量库</span></button>
+          <button class="settings-tab-btn" data-tab="variables"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h4M5 12h4M5 18h4M12 6h7M12 12h7M12 18h7"/></svg></span><span>关键词组件</span></button>
           <button class="settings-tab-btn" data-tab="extensions"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6L19 9l-4.8 1.4L12 15l-2.2-4.6L5 9l4.8-1.4L12 3zM19 15l1.1 2.3L22 18l-1.9.7L19 21l-1.1-2.3L16 18l1.9-.7L19 15z"/></svg></span><span>拓展</span></button>
           <button class="settings-tab-btn" data-tab="export"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v10.5H4zM4 8.5 7 5h5l2 3.5M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></span><span>保存</span></button>
           <button class="settings-tab-btn" data-tab="tutorial"><span class="settings-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 10.5h5"/></svg></span><span>使用教程</span></button>
@@ -267,6 +234,21 @@
           <div id="updateStatus" class="update-status">当前版本：正在读取…</div>
           <div id="updateActions" class="update-actions hidden"><button id="installWebUpdateBtn" class="primary hidden" type="button">立即热更新</button><a id="releasePageLink" href="https://github.com/wuxinliuyun-art/canvasflow/releases" target="_blank" rel="noopener noreferrer">下载完整安装包</a></div>
           <label class="check-row"><input id="updateQuietToggle" type="checkbox">启动更新提醒免打扰</label>
+          <details class="update-notes">
+            <summary class="update-notes-title">v2.8.3 更新说明</summary>
+            <ul>
+              <li>新增可灵 4.5 Preview，支持文生视频、首帧和首尾帧生成，最长 45 秒。</li>
+              <li>视频模型支持启用、排序和默认参数设置，节点会显示各模型的输入限制。</li>
+              <li>新增 Nano Banana 3 和 3 EXT，移除 Banana Pro。标准版 3 默认关闭，可在模型管理中开启。</li>
+              <li>多选 AI 绘图节点后，可统一生图参数，关联后修改会同步生效。</li>
+              <li>因不同渠道的估算与实际扣费有偏差，暂时移除生图费用预估，保留价格查询入口。</li>
+              <li>图片编辑退出时自动保存修改，批量抠图可逐张调整排除蒙版。</li>
+              <li>框选编组和独立节点后，拖动已选编组外框会一起移动所有选中节点。</li>
+              <li>缩小画布时，节点选中边框更清晰。</li>
+              <li>修复剪贴板粘贴、备注编辑和项目预览问题，优化任务查询和网络重试。</li>
+              <li>暂时移除顶部作品集入口。</li>
+            </ul>
+          </details>
           <details class="update-notes">
             <summary class="update-notes-title">v2.8.2 更新说明</summary>
             <ul>
@@ -312,7 +294,7 @@
       </div>
 
       <div class="tab-page hidden" data-tab="variables">
-        <div class="settings-page-head settings-page-head-row"><div><h2>变量库</h2><p>打开右侧「全局」开关，所有项目都能使用该变量。关闭后仅当前项目可用。文字节点中，变量名前后留空格即可显示下拉选项。</p></div><button id="newVariableDefinitionBtn" class="primary" type="button">＋ 新建变量</button></div>
+        <div class="settings-page-head settings-page-head-row"><div><h2>关键词组件</h2><p>打开右侧「全局」开关，所有项目都能使用该变量。关闭后仅当前项目可用。文字节点中，变量名前后留空格即可显示下拉选项。</p></div><button id="newVariableDefinitionBtn" class="primary" type="button">＋ 新建变量</button></div>
         <div id="variableDefinitionsList" class="variable-definitions-list"></div>
         <section id="variableDefinitionEditor" class="settings-card variable-definition-editor hidden">
           <label>变量名<input id="variableDefinitionName" type="text" placeholder="例如：产品"></label>
@@ -446,6 +428,7 @@
         <section id="apiSettingsCard" class="settings-card api-settings-card">
         <div class="ai-section-head">API</div>
 
+        <label class="check-row"><input type="checkbox" data-multi-site="imageMultiSite">多站点共用</label>
         <label>API 类型
           <select id="apiTypeSelect">
             <option value="apimart">APIMart（内置代理）</option>
@@ -524,12 +507,32 @@
         </section>
       </div>
 
+      <div class="tab-page hidden" data-tab="aivideo" id="videoSettingsPage">
+        <div class="settings-page-head"><h2>AI 视频</h2><p>开启多站点共用后，视频节点可选择多个站点的模型。API 密钥与 AI 绘图共用。</p></div>
+        <section class="settings-card">
+          <label class="check-row"><input type="checkbox" data-multi-site="videoMultiSite">多站点共用</label>
+          <label for="videoSiteSelect">站点
+            <select id="videoSiteSelect"><option value="agtoken">AGToken</option><option value="apimart">APIMart</option></select>
+          </label>
+        </section>
+        <section class="settings-card" id="videoDefaultsCard"></section>
+        <section class="settings-card">
+          <button id="videoModelCardToggle" type="button" class="chat-model-card-toggle" aria-expanded="false" aria-controls="videoModelCardBody">模型管理<svg class="chat-model-card-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <div id="videoModelCardBody" class="chat-model-card-body hidden">
+            <p class="setting-desc">勾选模型以显示在节点下拉列表中。拖动手柄调整站点内顺序，已有节点保留当前模型。</p>
+            <div id="videoModelManageList"></div>
+            <button type="button" class="apikey-btn" id="videoModelsReset">恢复模型列表</button>
+          </div>
+        </section>
+      </div>
+
       <div class="tab-page hidden" data-tab="aichat">
         <div class="settings-page-head"><h2>AI 对话</h2><p>管理对话节点的站点、密钥与可用模型；支持接入多个自定义 OpenAI 兼容接口（本地 Ollama、中转站等）。</p></div>
 
         <section class="settings-card">
           <p class="setting-desc">API 站点对话价格较高，不推荐大量对话；订阅官方套餐更便宜。</p>
           <div class="ai-section-head">站点与密钥</div>
+          <label class="check-row"><input type="checkbox" data-multi-site="chatMultiSite">多站点共用</label>
           <label for="chatSiteSelect">站点
             <select id="chatSiteSelect"></select>
           </label>
@@ -752,8 +755,8 @@
       <div class="update-prompt-actions"><button type="submit" autofocus>知道了</button></div>
     </form>
   </dialog>
-  <script src="model-catalog.js?v=20261227-280624ee9c4a"></script>
-  <script src="canvas-runtime.js?v=20261227-280624ee9c4a"></script>
+  <script src="model-catalog.js?v=20261228-c00fe76d80fe"></script>
+  <script src="canvas-runtime.js?v=20261228-c00fe76d80fe"></script>
   <script src="modules/local-sd.js?v=20261227-bb5939b67469"></script>
   <script src="modules/fill-selection.js?v=20261227-586e727e77c0"></script>
   <script src="modules/image-annotations.js?v=20261227-ee4a3c263fa4"></script>
@@ -763,36 +766,36 @@
   <script src="modules/canvas-edges.js?v=20261227-ef1f4bfa3cb3"></script>
   <script src="modules/node-images.js?v=20261227-b07267279338"></script>
   <script src="modules/screenshot.js?v=20261227-a370df736e51"></script>
-  <script src="modules/ui-language.js?v=20261227-50489a231f8b"></script>
+  <script src="modules/ui-language.js?v=20261228-4ffd350757a0"></script>
   <script src="modules/ui/dialogs.js?v=20261227-a1d77fe74bbd"></script>
-  <script src="modules/ui/shared.js?v=20261227-bc42cfd9997d"></script>
-  <script src="modules/ui/menus.js?v=20261227-6c7ab5940b00"></script>
-  <script src="modules/ui/settings.js?v=20261227-ab4547329253"></script>
+  <script src="modules/ui/shared.js?v=20261228-bb2542fbc3e4"></script>
+  <script src="modules/ui/menus.js?v=20261228-1557cbe97d24"></script>
+  <script src="modules/ui/settings.js?v=20261228-3c2d9837351b"></script>
   <script src="modules/core/state.js?v=20261227-b7ffe128e1f6"></script>
   <script src="modules/core/history.js?v=20261227-2140bc4b3861"></script>
   <script src="modules/core/storage.js?v=20261227-96f00fbf09c8"></script>
   <script src="modules/nodes/registry.js?v=20261227-068add3a2987"></script>
   <script src="modules/nodes/palette.js?v=20261227-2b8e65bb21aa"></script>
-  <script src="modules/nodes/text.js?v=20261227-599dea4a7dcf"></script>
-  <script src="modules/nodes/chat.js?v=20261227-2be7f0351d5d"></script>
+  <script src="modules/nodes/text.js?v=20261228-ec6b5f5ab5a8"></script>
+  <script src="modules/nodes/chat.js?v=20261228-4dbd15116501"></script>
   <script src="modules/nodes/browser.js?v=20261227-21a218ec3efe"></script>
   <script src="modules/nodes/image.js?v=20261227-9492c68bd3bc"></script>
-  <script src="modules/nodes/ai-image.js?v=20261227-189f89686660"></script>
-  <script src="modules/nodes/ai-video.js?v=20261227-b38ed87a2b34"></script>
+  <script src="modules/nodes/ai-image.js?v=20261228-cac24e3723c1"></script>
+  <script src="modules/nodes/ai-video.js?v=20261228-66b1dfc02538"></script>
   <script src="modules/nodes/angle.js?v=20261227-4d9a5bee4cf3"></script>
   <script src="modules/nodes/screenshot.js?v=20261227-a278aca6bb5e"></script>
   <script src="modules/nodes/tools.js?v=20261227-a848bc814e60"></script>
-  <script src="modules/nodes/inputs.js?v=20261227-8107ca5a6dd2"></script>
-  <script src="modules/ai/models.js?v=20261227-a91a3281a63f"></script>
+  <script src="modules/nodes/inputs.js?v=20261228-63b92a45fc42"></script>
+  <script src="modules/ai/models.js?v=20261228-0b8e3e245202"></script>
   <script src="modules/ai/references.js?v=20261227-431fce26617d"></script>
-  <script src="modules/ai/providers/agtoken.js?v=20261227-95f8ec52f9af"></script>
-  <script src="modules/ai/providers/apimart.js?v=20261227-fe8e9118214c"></script>
+  <script src="modules/ai/providers/agtoken.js?v=20261228-8565a931cc27"></script>
+  <script src="modules/ai/providers/apimart.js?v=20261228-e3e341c409aa"></script>
   <script src="modules/ai/service.js?v=20261227-09f3d44ac060"></script>
-  <script src="modules/ai/queue.js?v=20261227-888dc0d6b851"></script>
+  <script src="modules/ai/queue.js?v=20261228-3e74f2f30261"></script>
   <script src="modules/ai/results.js?v=20261227-e9c751b24648"></script>
-  <script src="modules/ai/generation.js?v=20261227-a0acb484296d"></script>
-  <script src="modules/ai/video.js?v=20261227-a73a7a2054c1"></script>
-  <script src="modules/ai/settings.js?v=20261227-46b7a48d86f2"></script>
+  <script src="modules/ai/generation.js?v=20261228-241eeae4c1de"></script>
+  <script src="modules/ai/video.js?v=20261228-143f17e9ab4a"></script>
+  <script src="modules/ai/settings.js?v=20261228-62131cb77d5a"></script>
   <script src="modules/editor/annotations.js?v=20261227-22c49ae0812e"></script>
   <script src="modules/editor/session.js?v=20261227-d311a658e87f"></script>
   <script src="modules/editor/paint.js?v=20261227-18dfb7630c0f"></script>
@@ -805,7 +808,7 @@
   <script src="modules/editor/palette-extraction.js?v=20261227-13a7d9c00dfb"></script>
   <script src="modules/features/library.js?v=20261227-511a412ca573"></script>
   <script src="modules/features/variables.js?v=20261227-32d018c51cb4"></script>
-  <script src="modules/features/templates.js?v=20261227-bc59cbf1593c"></script>
+  <script src="modules/features/templates.js?v=20261228-162716508257"></script>
   <script src="modules/features/projects.js?v=20261227-eddfa3098ef2"></script>
   <script src="modules/features/examples.js?v=20261227-4956eb9b0dea"></script>
   <script src="modules/features/onboarding.js?v=20261227-ed7d00aa182b"></script>
@@ -813,18 +816,18 @@
   <script src="modules/features/assets.js?v=20261227-e70d1d59fe9b"></script>
   <script src="modules/features/folder-import.js?v=20261227-efe9b7fc69f9"></script>
   <script src="modules/features/project-files.js?v=20261227-f15cd0a0f0a6"></script>
-  <script src="modules/canvas/drag.js?v=20261227-282e9793aad2"></script>
+  <script src="modules/canvas/drag.js?v=20261228-d6fb94844a9f"></script>
   <script src="modules/canvas/layout.js?v=20261227-206e654ea829"></script>
-  <script src="modules/canvas/groups.js?v=20261227-98356fa327b7"></script>
+  <script src="modules/canvas/groups.js?v=20261228-bd03effe4710"></script>
   <script src="modules/canvas/commands.js?v=20261227-95f286e9b8d9"></script>
   <script src="modules/canvas/clipboard.js?v=20261227-c6ec5e7c5955"></script>
   <script src="modules/canvas/edges.js?v=20261227-b34791ec3ebc"></script>
-  <script src="modules/canvas/render.js?v=20261227-dc6836569cc4"></script>
+  <script src="modules/canvas/render.js?v=20261228-d2140ca29eab"></script>
   <script src="modules/canvas/minimap.js?v=20261227-2af050038d73"></script>
   <script src="modules/canvas/annotations.js?v=20261227-79f3531eca41"></script>
   <script src="modules/canvas/node-events.js?v=20261227-da80eed3cb8a"></script>
   <script src="modules/canvas/group-run.js?v=20261227-9ffc363d834e"></script>
-  <script src="app.js?v=20261227-8ab9a873f3f0"></script>
+  <script src="app.js?v=20261228-9f7af389a5d7"></script>
   <script src="modules/book-studio.js?v=20261227-4fc79a623fa2"></script>
   <script src="modules/manual-matting.js?v=20261227-97ec42144388"></script>
   <script src="modules/canvas-examples.js?v=20261227-e0e48a267884"></script>

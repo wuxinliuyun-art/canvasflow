@@ -61,6 +61,7 @@ function scheduleViewPersistence() {
 }
 
 function applyView() {
+  els.world.style.setProperty("--node-selection-width", `${Math.max(2, 1.5 / state.view.scale)}px`);
   els.world.style.transform = `translate(${state.view.x}px, ${state.view.y}px) scale(${state.view.scale})`;
   syncAnnotationPositions();
   updateViewportGrid();
@@ -261,6 +262,6 @@ function nodeTemplate(node) {
     ? '<button type="button" data-role="book-review">审核</button>' : "";
   const head = node.type === "variable"
     ? `<div class="node-head variable-node-head"><span class="variable-node-title">变量节点</span></div>`
-    : `<div class="node-head"><span class="node-head-title">${node.bookLabel ? escapeHtml(node.bookLabel) : title}</span><span class="node-head-actions">${node._assetIssue ? `<span class="node-asset-flag" title="${escapeHtml(node._assetIssue)}">!</span>` : ""}${review}${helpButton}</span></div>`;
+    : `<div class="node-head"><span class="node-head-title">${node.bookLabel ? escapeHtml(node.bookLabel) : title}</span><span class="node-head-actions">${node._assetIssue ? `<span class="node-asset-flag" title="${escapeHtml(node._assetIssue)}">!</span>` : ""}${node.type === "ai-image" && node.imageLinkId ? imageLinkControl(node) : ""}${review}${helpButton}</span></div>`;
   return `${inPort}${outPort}${head}<div class="node-body">${body}</div>${node.type === "palette" ? '<span class="resize-handle" title="拖拽缩放调色盘"></span>' : ""}`;
 }

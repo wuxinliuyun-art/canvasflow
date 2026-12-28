@@ -226,6 +226,7 @@ function buildEnqueueHarness({ refs = [], model = 'seedance-2.0', prompt = '', i
     VIDEO_TASK_MAX_IMAGES: 9,
   };
   runSlice(source.slice(start, end), context);
+  runSlice(source.slice(source.indexOf('function videoFrameInputError('), source.indexOf('async function uploadVideoImage(')), context);
   return { context, toasts, node };
 }
 
@@ -307,6 +308,8 @@ function buildSubmitHarness({ refs = [], model = 'seedance-2.0', images = [], en
     },
   };
   runSlice(source.slice(start, end2), context);
+  context.window.confirm = () => true;
+  context.uploadVideoImage = async data => 'https://cdn.example/' + data.split(',')[1];
   vm.runInContext(source.slice(source.indexOf('async function queryGenerationTask('), source.indexOf('async function pollTask(')), context);
   return { context, calls, task };
 }
@@ -320,7 +323,7 @@ test('submitVideoGeneration：apimart 顶层 video_urls 与 image_urls 并存', 
   assert.equal(taskId, 'task_01ABC');
   assert.equal(harness.calls[0].route, '/api/apimart/video-generate');
   assert.deepEqual(harness.calls[0].body.video_urls, ['https://cdn.example/r1.mp4']);
-  assert.deepEqual(harness.calls[0].body.image_urls, ['data:image/png;base64,imgA', 'data:image/png;base64,imgB']);
+  assert.deepEqual(harness.calls[0].body.image_urls, ['https://cdn.example/imgA', 'https://cdn.example/imgB']);
   assert.equal(harness.calls[0].body._apiKey, 'sk-a');
 });
 
@@ -361,8 +364,8 @@ test('submitVideoGeneration：agtoken Seedance + 参考视频 → 兼容接口 c
   // content[] 多模态素材：text 在前，图片按 reference_image、视频按 reference_video 依序入列
   assert.equal(body.content.length, 5);
   assert.deepEqual(body.content[0], { type: 'text', text: '风格迁移' });
-  assert.deepEqual(body.content[1], { type: 'image_url', image_url: { url: 'data:image/png;base64,imgA' }, role: 'reference_image' });
-  assert.deepEqual(body.content[2], { type: 'image_url', image_url: { url: 'data:image/png;base64,imgB' }, role: 'reference_image' });
+  assert.deepEqual(body.content[1], { type: 'image_url', image_url: { url: 'https://cdn.example/imgA' }, role: 'reference_image' });
+  assert.deepEqual(body.content[2], { type: 'image_url', image_url: { url: 'https://cdn.example/imgB' }, role: 'reference_image' });
   assert.deepEqual(body.content[3], { type: 'video_url', video_url: { url: 'https://cdn.example/r1.mp4' }, role: 'reference_video' });
   assert.deepEqual(body.content[4], { type: 'video_url', video_url: { url: 'https://cdn.example/r2.mp4' }, role: 'reference_video' });
   // 兼容接口顶层平铺：不带 metadata/seconds（那是统一接口的形状）
@@ -396,7 +399,7 @@ test('submitVideoGeneration：agtoken 无参考视频 → 仍走统一接口（�
   assert.equal(harness.calls[0].route, '/api/agtoken/video-generate', '无视频维持统一接口');
   assert.equal(harness.calls[0].body.metadata?.ratio, '16:9');
   assert.equal(harness.calls[0].body.duration, 5);
-  assert.equal(harness.calls[0].body.seconds, 5, '统一接口 duration 与 seconds 同时携带');
+  assert.equal(harness.calls[0].body.seconds, '5', '统一接口 seconds 使用字符串');
   assert.equal(harness.calls[0].body.content, undefined, '不带兼容接口 content[]');
   assert.equal(harness.task.videoChannel, undefined, '不标记兼容通道');
 });

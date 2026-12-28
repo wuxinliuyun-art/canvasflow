@@ -32,6 +32,21 @@ function loadHtmlImage(src, failure = "图片解码失败") {
   });
 }
 
+function groupedModelOptions(models, selected) {
+  const groups = new Map();
+  for (const model of models) {
+    const site = model.apiType === "custom" ? "custom:" + model.siteId : model.apiType;
+    if (!groups.has(site)) groups.set(site, []);
+    groups.get(site).push(model);
+  }
+  return Array.from(groups, ([site, entries]) => {
+    const title = site === "agtoken" ? "AGToken" : site === "apimart" ? "APIMart"
+      : chatCustomSiteById(entries[0].siteId)?.name || "自定义站点";
+    const options = entries.map(m => `<option value="${escapeHtml(m.id)}" ${m.id === selected ? "selected" : ""}>${escapeHtml(m.label)}</option>`).join("");
+    return `<optgroup label="${escapeHtml(title)}">${options}</optgroup>`;
+  }).join("<hr>");
+}
+
 function selectOptions(options, selected) {
   return options.map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${label}</option>`).join("");
 }

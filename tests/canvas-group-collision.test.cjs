@@ -254,6 +254,42 @@ test('取消编组会清掉组 ID 与外框，保留全部节点', () => {
 
 // ── 拖动与碰撞 ──────────────────────────────────────────────────────────────
 
+test('左右双向框选多个编组和左侧独立节点，拖动任一完整组保留整份选区', () => {
+  const state = baseState({ scale: 0.15 });
+  state.nodes[2].x = -360;
+  state.nodes[2].y = 30;
+  state.nodes.push(
+    { ...state.nodes[0], id: 'd', x: 500, canvasGroupId: 'g2' },
+    { ...state.nodes[1], id: 'e', x: 650, canvasGroupId: 'g2' },
+    { ...state.nodes[2], id: 'outside', x: 1500 }
+  );
+  const ctx = loadGroupLogic(makeContext(state));
+  vm.runInNewContext(slice('function normalizedRect(', 'function updateSelectionBox('), ctx);
+  const left = { x: -400, y: -50 }, right = { x: 810, y: 300 };
+  for (const [start, end, group] of [[left, right, 'g'], [right, left, 'g2']]) {
+    state.selected = ctx.canvasBoxSelection(start, end);
+    assert.deepEqual([...state.selected], ['a', 'b', 'c', 'd', 'e']);
+    const nodes = ctx.selectCanvasFrameForDrag(group);
+    assert.deepEqual(Array.from(nodes, n => n.id), ['a', 'b', 'c', 'd', 'e']);
+    assert.equal(state.selectedCanvasGroupId, '');
+    const original = nodes.map(({id,x,y}) => ({id,x,y}));
+    ctx.moveCanvasDragNodes({ original, start: {x:0,y:0}, groupFrames: ctx.canvasDragGroupFrames(nodes) }, {x:10,y:10});
+    for (const n of original) assert.equal(ctx.findNode(n.id).x, n.x + 10);
+    assert.equal(ctx.findNode('outside').x, 1500);
+  }
+});
+
+test('部分命中时点外框只选该组，收纳后框选仍可选中独立节点', () => {
+  const state = baseState();
+  const ctx = loadGroupLogic(makeContext(state));
+  vm.runInNewContext(slice('function normalizedRect(', 'function updateSelectionBox('), ctx);
+  state.selected = new Set(['a', 'c']);
+  ctx.selectCanvasFrameForDrag('g');
+  assert.deepEqual([...state.selected], ['a', 'b']);
+  state.canvasGroupCollapsed.g = true;
+  assert.deepEqual([...ctx.canvasBoxSelection({x:0,y:0}, {x:700,y:500})], ['c']);
+});
+
 test('拖动外框可整组移动，组外节点不受影响', () => {
   const h = setup({ scale: 2 });
   h.state.selected.add('c');

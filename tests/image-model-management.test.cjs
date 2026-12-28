@@ -137,7 +137,7 @@ test("model-catalog：官渠系全部 hidden；2.5 标准型与 flare 官渠已�
   assert.strictEqual(JSON.stringify(byId["gpt-image-2.6-flare"].qualities), JSON.stringify(["low", "medium", "high", "xhigh", "max"]));
   assert.strictEqual(byId["gpt-image-2.5-sunburst官渠"].quality, false);
   // 普通渠道不受影响：gpt-image-2 / flare / sunburst / nano-banana 仍默认进下拉
-  for (const id of ["gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "nano-banana-2", "nano-banana-pro"]) {
+  for (const id of ["gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "nano-banana-2"]) {
     assert.strictEqual(byId[id].hidden, undefined, `${id} 应保持可见`);
   }
 });
@@ -282,4 +282,21 @@ test("所有站点内置和手动添加的绘图模型均可选择 1.6K，按 2K
       assert.ok(!("_outputPixels" in body));
     }
   }
+});
+
+test("两个渠道移除 Banana Pro，Banana 3 默认关闭且可重新启用，EXT 默认开启", () => {
+  const retired = ["gemini-3-pro-image-preview", "gemini-3-pro-image-preview-official", "nano-banana-pro"];
+  const settings = { apiType: "apimart", addedImageModels: { apimart: retired, agtoken: retired } };
+  const ctx = makeContext(settings);
+  vm.runInContext(catalogSource, ctx);
+  for (const site of ["apimart", "agtoken"]) {
+    assert.ok(ctx.activeCatalog(site).models.every(model => !retired.includes(model.id)));
+  }
+  const id = "gemini-nano-banana-3";
+  const enabled = model => ctx.catalogModels().some(entry => entry.id === model);
+  assert.ok(ctx.modelCatalogEntry(id));
+  assert.equal(enabled(id), false);
+  assert.equal(enabled(id + "-ext"), true);
+  settings.imageModelToggles = { apimart: { [id]: true } };
+  assert.equal(enabled(id), true);
 });

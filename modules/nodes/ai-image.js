@@ -8,8 +8,6 @@ registerNodeTypes({
       return liveNodes.every(item => item.generatedImage || state.nodes.some(result => result.type === "image" && result.aiSourceNodeId === item.id && tasks.some(task => task.nodeId === item.id && task.status === "done")));
     },
     restore(node, defaults) { normalizeAiNodeSettings(node, defaults); },
-    fields: { "ai-size": "_size", "ai-quality": "_quality",
-      "ai-mj-version": "_mjVersion", "ai-mj-speed": "_mjSpeed" },
     change: (node, role, ev) => changeImageNode(node, role, ev),
     title: node => (node.seq ? `AI绘图 #${node.seq}` : "AI绘图"), height: AI_NODE_HEIGHT, legacyMin: AI_NODE_HEIGHT, minHeight: AI_NODE_HEIGHT,
     create: () => ({ _model: (state.settings.defaultImageModel || "gpt-image-2.5-flare"),
@@ -20,10 +18,13 @@ registerNodeTypes({
   }
 });
 
-function normalizeAiNodeSettings(node, fallback = {}, apiType = activeApiType()) {
+function normalizeAiNodeSettings(node, fallback = {}, apiType = node?._imageSite || activeApiType()) {
 if (!node || (node.type !== "ai-image" && node.type !== "screenshot-input")) return node;
-  // 旧项目的官方渠道选择迁移到普通渠道，避免继续提交官方模型。
-  if (apiType === "apimart" && node._model === "gemini-3-pro-image-preview-official") node._model = "gemini-3-pro-image-preview";
+  if (node._imageSite && !state.settings.imageMultiSite) {
+    delete node._imageSite;
+    apiType = activeApiType();
+  }
+  if (node.type === "ai-image" && state.settings.imageMultiSite) node._imageSite = apiType;
   const catalog = activeCatalog(apiType);
   if (node._model && !modelCatalogEntry(node._model, apiType)) {
     const target = fallback.model && modelCatalogEntry(fallback.model, apiType) ? fallback.model : catalog.defaultModel;
@@ -61,7 +62,13 @@ if (node.type === "screenshot-input" || node.type === "ai-image") node._count = 
 return node;
 }
 
-function imageModelOptions(selected) {
+function imageModelOptions(selected, site) {
+  if (site) {
+    const choices = ["apimart", "agtoken"].flatMap(apiType => activeCatalog(apiType).models
+      .filter(model => imageModelEnabled(apiType, model))
+      .map(model => ({ ...model, apiType, id: apiType + ":" + model.id })));
+    return groupedModelOptions(choices, site + ":" + selected);
+  }
   return selectOptions(catalogModels().map(model => [model.id, model.label]), selected);
 }
 
@@ -78,7 +85,7 @@ function imageModelPricingHtml(entry, node, apiType = activeApiType()) {
 
 function aiNodeControls(node) {
 normalizeAiNodeSettings(node);
-  const entry = modelCatalogEntry(node._model) || catalogModels()[0];
+  const entry = modelCatalogEntry(node._model, node._imageSite) || catalogModels()[0];
   const isGpt = entry.quality;
   const resolutions = entry.resolutions.map(value => [value, value.toUpperCase()]);
   const square = node._outputPixels === 1600;
@@ -87,14 +94,14 @@ normalizeAiNodeSettings(node);
   const qualities = entry.qualities.map(value => [value, value]);
   const ratios = (square ? ["1:1"] : entry.sizes).map(value => [value, value]);
   return `<div class="ai-node-settings">
-    <label class="ai-model-field"><span>模型</span><select data-role="ai-model">${imageModelOptions(node._model)}</select></label>
+    <label class="ai-model-field"><span>模型</span><select data-role="ai-model">${imageModelOptions(node._model, node._imageSite)}</select></label>
     ${entry.id === "midjourney" ? `<label><span>版本</span><select data-role="ai-mj-version">${selectOptions(entry.versions.map(value => [value, value]), entry.versions.includes(node._mjVersion) ? node._mjVersion : entry.versions[0])}</select></label><label><span>速度</span><select data-role="ai-mj-speed">${selectOptions(entry.speeds.map(value => [value, value]), node._mjSpeed || "relax")}</select></label>` : ""}
     <label><span>分辨率</span><select data-role="ai-resolution" title="1.6K：按 2K 生成，自动缩放至 1600 × 1600（亚马逊详情页）">${selectOptions(resolutions, square ? "1.6k" : node._resolution)}</select></label>
     <label class="${isGpt ? "" : "hidden"}"><span>画质</span><select data-role="ai-quality">${selectOptions(qualities, node._quality || "medium")}</select></label>
     <label><span>比例</span><select data-role="ai-size"${square ? ' disabled title="1.6K 固定为 1:1"' : ""}>${selectOptions(ratios, node._size)}</select></label>
     <label><span>${entry.id === "midjourney" ? "任务次数" : "生成张数"}</span><select data-role="ai-count">${selectOptions([[1, "1"], [2, "2"], [3, "3"], [4, "4"]], node._count)}</select></label>
     ${entry.banana3 ? banana3Controls(node) : ""}
-    ${imageModelPricingHtml(entry, node)}
+    ${imageModelPricingHtml(entry, node, node._imageSite)}
   </div>`;
 }
 
@@ -236,30 +243,122 @@ function addAiImageNode(x, y, sourceIds) {
   return node;
 }
 
+function imageLinks() {
+  const links = new Map();
+  for (const node of state.nodes) {
+    if (node.type === "ai-image" && node.imageLinkId) links.set(node.imageLinkId, node);
+  }
+  return links;
+}
+
+function imageLinkActions() {
+  if (state.selected.size < 2) return [];
+  const nodes = selectedNodes().filter(node => node.type === "ai-image");
+  const linked = nodes.filter(node => node.imageLinkId);
+  const groups = new Set(linked.map(node => node.imageLinkId));
+  const actions = [];
+  if (nodes.length >= 2) actions.push(["统一 AI 生图参数", () => {
+    const reuse = groups.size === 1;
+    if (reuse && linked.length === nodes.length) return;
+    const source = reuse ? linked[0] : nodes.sort((a,b) => a.y - b.y || a.x - b.x)[0];
+    let id = source.imageLinkId;
+    let color = source.imageLinkColor;
+    if (!reuse) {
+      const used = new Set([...imageLinks().values()].map(node => node.imageLinkColor));
+      color = 0;
+      while (used.has(color)) color++;
+      id = uid("image-link");
+    }
+    for (const node of nodes) {
+      node.imageLinkId = id;
+      node.imageLinkColor = color;
+    }
+    syncImageLink(source);
+    commitCanvasEdit();
+  }]);
+  if (linked.length) actions.push(["解除 AI 生图参数关联", () => {
+    for (const node of linked) {
+      delete node.imageLinkId;
+      delete node.imageLinkColor;
+    }
+    commitCanvasEdit();
+  }]);
+  return actions;
+}
+
+function imageLinkControl(node) {
+  const colors = ["🔵","🟢","🟠","🟣","🔴","🟡","🟤","⚪"];
+  const options = [...imageLinks()].map(([id, member]) => {
+    const index = member.imageLinkColor;
+    const cycle = Math.floor(index / colors.length);
+    return [escapeHtml(id), colors[index % colors.length] + " 共用参数" + (cycle ? " " + (cycle + 1) : "")];
+  });
+  options.push(["", "解除关联"]);
+  return `<select class="image-link-control" data-role="image-link" aria-label="共用参数" title="切换或解除参数关联">${selectOptions(options, node.imageLinkId)}</select>`;
+}
+
+function syncImageLink(source) {
+  if (!source.imageLinkId) return;
+  normalizeAiNodeSettings(source);
+  const keys = ["_imageSite","_model","_resolution","_size","_count","_quality","_outputPixels","_mjVersion","_mjSpeed","_banana3"];
+  for (const target of state.nodes) {
+    if (target === source || target.type !== "ai-image" || target.imageLinkId !== source.imageLinkId) continue;
+    for (const key of keys) {
+      if (source[key] === undefined) delete target[key];
+      else target[key] = key === "_banana3" ? { ...source[key] } : source[key];
+    }
+  }
+}
+
 function changeImageNode(node, role, ev) {
+  if (role === "image-link") {
+    const source = imageLinks().get(ev.target.value);
+    if (source) {
+      node.imageLinkId = source.imageLinkId;
+      node.imageLinkColor = source.imageLinkColor;
+      syncImageLink(source);
+    } else {
+      delete node.imageLinkId;
+      delete node.imageLinkColor;
+    }
+    return commitCanvasEdit();
+  }
+  const save = (refresh = false) => {
+    if (node.imageLinkId) syncImageLink(node);
+    pushHistory();
+    if (refresh || node.imageLinkId) render();
+  };
+  const fields = { "ai-size": "_size", "ai-quality": "_quality",
+    "ai-mj-version": "_mjVersion", "ai-mj-speed": "_mjSpeed" };
+  if (Object.hasOwn(fields, role)) {
+    node[fields[role]] = ev.target.value;
+    return save();
+  }
   if (role === "ai-resolution") {
     const square = ev.target.value === "1.6k";
     const refresh = square || node._outputPixels === 1600;
     if (square) Object.assign(node, { _resolution: "2k", _size: "1:1", _outputPixels: 1600 });
     else { node._resolution = ev.target.value; delete node._outputPixels; normalizeAiNodeSettings(node); }
-    pushHistory();
-    if (refresh) render();
+    save(refresh);
     return;
   }
   if (role.startsWith("ai-banana3-")) {
     const key = role.slice("ai-banana3-".length);
     if (["media", "background", "format"].includes(key)) {
       node._banana3 = { ...node._banana3, [key]: ev.target.value };
-      pushHistory();
+      save();
     }
     return;
   }
   if (role === "ai-model") {
-    node._model = ev.target.value;
+    const choice = state.settings.imageMultiSite && /^(apimart|agtoken):(.+)$/.exec(ev.target.value);
+    if (choice) node._imageSite = choice[1];
+    else delete node._imageSite;
+    node._model = choice ? choice[2] : ev.target.value;
     if (isImage25StandardModel(node._model) && !node._outputPixels) node._resolution = "1k";
-    node._quality = modelSupportsQuality(node._model) ? node._quality || "medium" : null;
-    commitCanvasEdit();
+    node._quality = modelSupportsQuality(node._model, node._imageSite) ? node._quality || "medium" : null;
+    save(true);
   } else if (role === "ai-count") {
-    node._count = Math.max(1, Math.min(4, Number(ev.target.value) || 1)); pushHistory();
+    node._count = Math.max(1, Math.min(4, Number(ev.target.value) || 1)); save();
   }
 }

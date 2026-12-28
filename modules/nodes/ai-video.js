@@ -6,7 +6,7 @@ registerNodeTypes({
     restore(node) { normalizeVideoNode(node); if (node.videoFile) node._legacyVideo = true; },
     fields: { "video-ratio": "_videoRatio" }, change: (node, role, ev) => changeVideoNode(node, role, ev),
     title: node => (node.seq ? `AI视频 #${node.seq}` : "AI视频"), height: VIDEO_NODE_HEIGHT,
-    create: () => ({ videoFile: "", _videoRatio: "16:9", _videoResolution: "1080p", _videoDuration: 5, _videoAudio: true }),
+    create: () => videoNodeDefaults(),
     render: node => videoNodeBody(node),
     actions: {
       "ai-video-generate": node => generateAiVideo(node.id),
@@ -53,35 +53,72 @@ function videoCatalogEntry(modelId) {
   return catalog.models.find(model => model.id === modelId) || null;
 }
 
-// 模型下拉按已填 key 分站点过滤（与对话目录同语义）：只填一家只出该站模型，
-// 两家都填或都没填全显。桌面模式 settings 里的 key 由宿主启动时回填，同样生效。
 function videoSiteKeyReady(site) {
-  return String(site === "agtoken" ? state?.settings?.agtokenApiKey : state?.settings?.apiKey || "").trim().length > 0;
+  return String((site === "agtoken" ? state.settings.agtokenApiKey : state.settings.apiKey) || "").trim().length > 0;
 }
 
-function videoCatalogModels() {
-  const catalog = videoCatalog();
+function activeVideoSite() {
+  const { videoSite, videoDefaults } = state.settings;
+  if (videoSite === "agtoken" || videoSite === "apimart") return videoSite;
   const ready = ["apimart", "agtoken"].filter(videoSiteKeyReady);
-  if (!ready.length) return catalog.models;
-  return catalog.models.filter(model => ready.includes(model.apiType));
+  if (ready.length === 1) return ready[0];
+  return videoCatalogEntry(videoDefaults?._model)?.apiType || videoCatalogEntry(videoCatalog().defaultModel)?.apiType || "agtoken";
+}
+
+function orderedVideoModels() {
+  const order = Array.isArray(state.settings.videoModelOrder) ? state.settings.videoModelOrder : [];
+  const rank = m => order.includes(m.id) ? order.indexOf(m.id) : order.length;
+  return videoCatalog().models.slice().sort((a, b) => rank(a) - rank(b));
+}
+
+function videoCatalogModels(current = "", shared = false) {
+  const site = activeVideoSite();
+  const available = orderedVideoModels().filter(m => shared || m.apiType === site);
+  const visible = available.filter(m => m.id === current || !state.settings.hiddenVideoModels?.includes(m.id));
+  return visible.length ? visible : available;
+}
+
+function videoModelDefaults(entry) {
+  const height = value => parseFloat(value) * (/k$/i.test(value) ? 540 : 1);
+  const lowest = entry?.resolutions.reduce((a, b) => height(a) <= height(b) ? a : b);
+  return { ...entry?.defaults, _videoResolution: lowest };
+}
+
+function videoNodeDefaults(saved = state.settings.videoDefaults || {}) {
+  if (saved._model && videoCatalogEntry(saved._model)?.apiType !== activeVideoSite()) saved = {};
+  const visible = videoCatalogModels();
+  const model = visible.find(m => m.id === saved._model) || visible.find(m => m.id === videoCatalog().defaultModel) || visible[0];
+  const node = normalizeVideoNode({ type: "ai-video", _model: model?.id, _videoRatio: saved._videoRatio || "16:9",
+    _videoResolution: saved._model === model?.id ? saved._videoResolution : undefined, _videoDuration: saved._videoDuration ?? 5, _videoAudio: saved._videoAudio !== false });
+  const { _model, _videoRatio, _videoResolution, _videoDuration, _videoAudio } = node;
+  return { _model, _videoRatio, _videoResolution, _videoDuration, _videoAudio, videoFile: "" };
 }
 
 function normalizeVideoNode(node) {
   if (!node || node.type !== "ai-video") return node;
   const catalog = videoCatalog();
-  // 回退按"当前可见集合"判定：key 清空或站点被过滤后，已存模型自动切到可见集合里的默认模型
-  const visible = videoCatalogModels();
+  // 首次跨站用目标站默认参数，切回来恢复节点自己的选择。
+  const previous = videoCatalogEntry(node._model);
+  const site = activeVideoSite();
+  if (!state.settings.videoMultiSite && previous && previous.apiType !== site) {
+    const { _model, _videoRatio, _videoResolution, _videoDuration, _videoAudio } = node;
+    node._videoBySite = { ...node._videoBySite, [previous.apiType]: { _model, _videoRatio, _videoResolution, _videoDuration, _videoAudio } };
+    const { videoFile, ...params } = videoNodeDefaults(node._videoBySite[site]);
+    Object.assign(node, params);
+  }
+  const visible = videoCatalogModels(node._model, state.settings.videoMultiSite);
   const entry = visible.find(model => model.id === node._model)
+    || visible.find(model => model.id === state.settings.videoDefaults?._model)
     || visible.find(model => model.id === catalog.defaultModel)
     || visible[0]
     || catalog.models[0];
   if (node._model && node._model !== entry?.id && !videoCatalogEntry(node._model)) console.warn("[视频节点] 模型不可用，已回退默认模型", { model: node._model });
   node._model = entry?.id || catalog.defaultModel;
   if (entry) {
-    if (!entry.resolutions.includes(node._videoResolution)) node._videoResolution = entry.resolutions.includes("1080p") ? "1080p" : entry.resolutions[0];
+    if (!entry.resolutions.includes(node._videoResolution)) node._videoResolution = videoModelDefaults(entry)._videoResolution;
     if (entry.ratios.length && !entry.ratios.includes(node._videoRatio)) node._videoRatio = entry.ratios.includes("16:9") ? "16:9" : entry.ratios[0];
     const duration = Number(node._videoDuration);
-    node._videoDuration = entry.durations.includes(duration) ? duration : entry.durations[0];
+    node._videoDuration = entry.durations.includes(duration) ? duration : entry.defaults?._videoDuration ?? entry.durations[0];
     // 分辨率档时长白名单（如 Hailuo 1080p 仅支持 6 秒）：非法组合自动钳回该档允许值
     const allowed = entry.durationLimitsByResolution?.[node._videoResolution];
     if (Array.isArray(allowed) && allowed.length && !allowed.includes(node._videoDuration)) {
@@ -108,7 +145,11 @@ function videoUpstreamSummary(node) {
   const videoCount = collectVideoRefInputs(node.id).length;
   const maxVideos = entry?.maxVideos || 0;
   const parts = [`${textCount} 条文字`];
-  parts.push(imageCount > maxImages ? `前 ${maxImages} 张参考图（共 ${imageCount} 张，超出部分不发送）` : `${imageCount} 张参考图`);
+  if (entry?.imageMode === "start_end") {
+    parts.push(["文生视频", "首帧", "首帧 + 尾帧"][imageCount] || "图片过多，请只保留首帧和尾帧");
+  } else {
+    parts.push(imageCount > maxImages ? `前 ${maxImages} 张参考图（共 ${imageCount} 张，超出部分不发送）` : `${imageCount} 张参考图`);
+  }
   if (maxVideos > 0) parts.push(videoCount > maxVideos ? `前 ${maxVideos} 个参考视频（共 ${videoCount} 个，超出部分不发送）` : `${videoCount} 个参考视频`);
   return parts.join(" · ");
 }
@@ -122,11 +163,32 @@ function refreshAiVideoPrompt(nodeId) {
   node._videoInputSummary = videoUpstreamSummary(node);
 }
 
+function videoCapabilitySummary(entry, resolution, durations) {
+  if (!entry) return "";
+  const first = entry.imageMode === "first_frame";
+  const images = entry.maxImages || VIDEO_TASK_MAX_IMAGES;
+  const seconds = durations.filter(n => n > 0).sort((a, b) => a - b);
+  const range = seconds.length > 2 && seconds.at(-1) - seconds[0] === seconds.length - 1
+    ? `${seconds[0]}–${seconds.at(-1)}` : seconds.join(" / ");
+  const input = first ? "仅图生视频，需 1 张首帧图" : `文生 / 图生 · 最多 ${images} 张图`;
+  const video = entry.maxVideos ? `参考视频 ≤${entry.maxVideos} 个` : "不支持参考视频";
+  const time = [durations.includes(-1) && "智能", range && range + " 秒"].filter(Boolean).join(" / ");
+  const audio = entry.audio ? "声音可开关" : entry.nativeAudio ? "自带音轨" : "无声音开关";
+  const lines = [[input, video], [resolution.toUpperCase(), time, audio], [entry.tips]];
+  const rows = lines.filter(parts => parts[0]).map(parts =>
+    `<span>${parts.map(part => `<bdi>${escapeHtml(part)}</bdi>`).join(" · ")}</span>`);
+  return `<div class="ai-model-pricing video-capabilities"><strong>模型能力</strong>${rows.join("")}</div>`;
+}
+
 function videoNodeControls(node) {
   normalizeVideoNode(node);
   const entry = videoCatalogEntry(node._model);
-  // 下拉选项文字后面直接带短价签（用户要求价格显示在下拉选项后面）；note/tips 仍展示在参数区下方
-  const models = videoCatalogModels().map(model => [model.id, model.priceTag ? `${model.label} · ${model.priceTag}` : model.label]);
+  // 模型能力紧随下拉框，计费说明留在参数区下方。
+  const models = videoCatalogModels(node._model, state.settings.videoMultiSite).map(model => ({
+    ...model, label: model.priceTag ? `${model.label} · ${model.priceTag}` : model.label,
+  }));
+  const modelOptions = state.settings.videoMultiSite ? groupedModelOptions(models, node._model)
+    : selectOptions(models.map(m => [m.id, m.label]), node._model);
   const resolutions = (entry?.resolutions || []).map(value => [value, value === "4k" ? "4K" : value.toUpperCase()]);
   const ratios = (entry?.ratios || []).map(value => [value, value === "adaptive" ? "自适应" : value]);
   // 时长下拉按当前分辨率的白名单过滤（如 Hailuo 1080p 仅 6 秒）
@@ -137,13 +199,13 @@ function videoNodeControls(node) {
   const durations = durationPool.map(value => [String(value), value === -1 ? "智能" : `${value} 秒`]);
   const siteName = entry?.apiType === "apimart" ? "APIMart" : "AGToken";
   return `<div class="ai-node-settings video-node-settings">
-    <label class="ai-model-field"><span>模型</span><select data-role="video-model">${selectOptions(models, node._model)}</select></label>
+    <label class="ai-model-field"><span>模型</span><select data-role="video-model">${modelOptions}</select></label>
+    ${videoCapabilitySummary(entry, node._videoResolution, durationPool)}
     <label><span>分辨率</span><select data-role="video-resolution">${selectOptions(resolutions, node._videoResolution)}</select></label>
-    ${ratios.length ? `<label><span>比例</span><select data-role="video-ratio">${selectOptions(ratios, node._videoRatio)}</select></label>` : ""}
+    ${ratios.length ? `<label><span>${entry.imageMode === "start_end" ? "文生比例" : "比例"}</span><select data-role="video-ratio">${selectOptions(ratios, node._videoRatio)}</select></label>` : ""}
     <label><span>时长</span><select data-role="video-duration">${selectOptions(durations, String(node._videoDuration))}</select></label>
     ${entry?.audio ? `<label class="video-audio-field"><span>声音</span><input type="checkbox" data-role="video-audio" ${node._videoAudio ? "checked" : ""}></label>` : ""}
     ${entry?.note ? `<div class="ai-model-pricing"><span>${escapeHtml(entry.note)}</span></div>` : ""}
-    ${entry?.tips ? `<div class="ai-model-pricing"><span>${escapeHtml(entry.tips)}</span></div>` : ""}
     ${entry?.pricingUrl ? `<div class="ai-model-pricing"><a href="${escapeHtml(entry.pricingUrl)}" target="_blank" rel="noopener noreferrer" title="在${siteName}查看对应模型及价格">${siteName} · 查看模型价格 ↗</a></div>` : ""}
   </div>`;
 }
@@ -650,6 +712,7 @@ function addVideoRefNode(x, y, sourceId = null) {
 
 function changeVideoNode(node, role, ev) {
   if (role === "video-model" || role === "video-resolution") {
+    if (role === "video-model" && node._model !== ev.target.value) Object.assign(node, videoModelDefaults(videoCatalogEntry(ev.target.value)));
     node[role === "video-model" ? "_model" : "_videoResolution"] = ev.target.value;
     normalizeVideoNode(node);
     if (role === "video-model") refreshAiVideoPrompt(node.id);

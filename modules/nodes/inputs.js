@@ -3,6 +3,8 @@ function collectUpstreamForAI(nodeId, incoming) {
   const result = { texts: [], images: [], groupImages: [], groupTexts: [], orderedRefs: [], branches: [] };
   const aiNode = findNode(nodeId);
   const keepCombined = aiNode?.type !== "tool-node" && (aiNode?.keepCombinedInputs === true
+    // 首尾帧可能来自两条独立连线，必须先汇总、去重并按横坐标排序。
+    || (aiNode?.type === "ai-video" && videoCatalogEntry(aiNode._model)?.imageMode === "start_end")
     || (aiNode?.type === "ai-image" && state.settings.combineParallelInputs === true));
   const groupsSeen = new Set();
 

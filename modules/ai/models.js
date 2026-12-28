@@ -10,7 +10,8 @@ function activeApiType() {
 
 function validImageModelId(id) {
   return typeof id === "string" && id.length > 0 && id.length <= 256 && id === id.trim()
-    && !/[\x00-\x1f<>"'&\x7f]/.test(id) && !(id in Object.prototype);
+    && !/[\x00-\x1f<>"'&\x7f]/.test(id) && !(id in Object.prototype)
+    && !/^(?:nano-banana-pro|gemini-3-pro-image-preview(?:-official)?)$/i.test(id);
 }
 
 function activeCatalog(apiType = activeApiType()) {
@@ -50,7 +51,7 @@ function modelCatalogEntry(model, apiType = activeApiType()) {
   return activeCatalog(apiType).models.find(item => item.id === model) || null;
 }
 
-// PR-5 图片批注：模型参考图上限只采信目录里来源明确的 maxImages 声明（如 APIMart 文档 image_urls ≤16、Nano Banana Pro ≤14）。
+// PR-5 图片批注：模型参考图上限只采信目录里来源明确的 maxImages 声明（如 APIMart 文档 image_urls ≤16、Nano Banana 3 ≤14）。
 // 未声明的模型视为上限未知 → 返回 0，发送准备将保守跳过定位图（仅坐标说明提交），不把任何历史数值当作通用模型能力。
 function annotationModelImageLimit(settings) {
   const entry = modelCatalogEntry(settings?._model, settings?._apiType || activeApiType());
@@ -84,8 +85,8 @@ function isImage25ExtModel(model) {
   return Boolean(image25ExtVersion(model));
 }
 
-function modelSupportsQuality(model) {
-  return Boolean(modelCatalogEntry(model)?.quality);
+function modelSupportsQuality(model, site) {
+  return Boolean(modelCatalogEntry(model, site)?.quality);
 }
 
 // AI 对话（chat）节点：模型目录与工具函数。对话与绘图是两套目录、两套网关格式，互不回退。
@@ -131,7 +132,7 @@ function chatDefaultModelForSite() {
 // 内置站点的模型列表：settings.chatSiteModels[site] 有值（拉取/手动编辑过的）用之，
 // 否则用目录默认（非 hidden）。拉取与手动增删只改这份列表，勾选开关仍走 chatDisabledModels。
 function chatSiteKeyReady(site) {
-  return String(site === "agtoken" ? state?.settings?.agtokenApiKey : state?.settings?.apiKey || "").trim().length > 0;
+  return String((site === "agtoken" ? state?.settings?.agtokenApiKey : state?.settings?.apiKey) || "").trim().length > 0;
 }
 
 function chatBuiltinModelIds(site) {
@@ -175,18 +176,35 @@ function chatCustomModels() {
   return models;
 }
 
+function activeChatSite() {
+  const site = state.settings.chatSite;
+  if (["apimart", "agtoken", "custom"].includes(site)) return site;
+  const preferred = state.settings.chatDefaultModel;
+  if (preferred && parseCustomChatModelId(preferred)) return "custom";
+  if (preferred?.startsWith("builtin:agtoken:") && chatSiteKeyReady("agtoken")) return "agtoken";
+  const ready = ["agtoken", "apimart"].filter(chatSiteKeyReady);
+  return ready.find(s => chatBuiltinModelIds(s).includes(preferred)) || ready[0] || (chatCustomModels().length ? "custom" : "agtoken");
+}
+
+function chatChoiceId(site, id) {
+  return site === "agtoken" && chatBuiltinModelIds("apimart").includes(id) ? "builtin:agtoken:" + id : id;
+}
+
 function chatCatalogModels() {
+  const single = state.settings.chatMultiSite ? "" : activeChatSite();
   const out = [];
   const seen = new Set();
   for (const site of ["apimart", "agtoken"]) {
-    if (!chatSiteKeyReady(site)) continue;
+    if ((single && single !== site) || !chatSiteKeyReady(site)) continue;
     for (const id of chatBuiltinModelIds(site)) {
-      if (seen.has(id)) continue;
-      seen.add(id);
+      const choice = chatChoiceId(site, id);
+      if (seen.has(choice)) continue;
+      seen.add(choice);
       const entry = chatBuiltinModelEntry(site, id);
-      if (chatModelEnabled(entry.id)) out.push(entry);
+      if (chatModelEnabled(choice)) out.push({ ...entry, id: choice, model: id });
     }
   }
+  if (single && single !== "custom") return out;
   for (const model of chatCustomModels()) {
     if (seen.has(model.id)) continue;
     seen.add(model.id);
@@ -218,6 +236,11 @@ function parseCustomChatModelId(modelId) {
 }
 
 function chatModelEntry(modelId) {
+  if (String(modelId).startsWith("builtin:agtoken:")) {
+    const id = modelId.slice("builtin:agtoken:".length);
+    return chatSiteKeyReady("agtoken") && chatBuiltinModelIds("agtoken").includes(id)
+      ? { ...chatBuiltinModelEntry("agtoken", id), id: modelId, model: id } : null;
+  }
   const custom = parseCustomChatModelId(modelId);
   if (custom) return custom;
   const raw = String(modelId || "");

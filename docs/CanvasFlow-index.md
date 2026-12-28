@@ -14,7 +14,7 @@ node tools/check-canvas.cjs --sync --feature 变量库
 | 编组、插入连线、执行 | groupCanvasSelection、insertNodeIntoEdge、collectUpstreamForAI、modules/canvas-edges.js | canvas-edges canvas-group edge-insert task-result-edge | 90–99、368–377、384–393 |
 | 缩略图、画布标注 | renderMinimap、startAnnotationEdit | canvas-minimap canvas-annotation | — |
 | 剪贴板、上传、模板 | addDroppedImages、pasteNodes、renderLibraryList、bindLibraryDragSort、uniqueTemplateName、mergeLibraryTemplates、postMaterial、restoreLibrariesFromJson、modules/node-images.js | shared-operations node-images keep-generated canvas-shared context-clipboard multi-file composer-upload | 76–82、197–201 |
-| 文字节点、变量库、项目变量与全局变量 | renderVariableDefinitions、variableScopeButtons、changeVariableScope、saveVariableDefinition、projectVariables、expandTextNodeVariables | text-node | 100–104、264–273 |
+| 文字节点、关键词组件（原变量库）、项目变量与全局变量 | renderVariableDefinitions、variableScopeButtons、changeVariableScope、saveVariableDefinition、projectVariables、expandTextNodeVariables | text-node | 100–104、264–273 |
 | 右键菜单管理、显隐与分组 | blankCanvasMenuItems、CONTEXT_MENU_MANAGER_GROUPS、filterContextMenuItems、renderMenuManager、showMenu | menu builtin-vectorize | 384–393 |
 | 设置、主题、语言 | index.html、styles.css、defaultSettings、bindCanvasPreferences、syncSettingsPanel、applySettings、modules/ui-language.js | canvas-shared settings-english light-theme | 34–40、458–462 |
 | 内置案例、案例封面 | renderExamplesPanel、addCanvasExample、drawExamplePreview、isExamplePreview、tools/build-canvas-examples.mjs | canvas-examples release-inventory | 440–450 |
@@ -24,7 +24,7 @@ node tools/check-canvas.cjs --sync --feature 变量库
 | APIMart、AGToken、绘图提交 | aiProvider、submitApimartGeneration、submitGeneration、submitAgtokenGeneration、queryGenerationTask、pollVideoTask、pollTask、canvas-runtime.js、server.js、desktop-dotnet/DesktopApi.cs | shared-operations agtoken banana3 midjourney server-secret | 192–196、222–227、308–327 |
 | 排队、扇入、多任务、结果连线 | collectUpstreamForAI、enqueueAiNode、pumpAiTaskQueue、applyQueuedResult、generationFileStem、renderTaskQueue | subject-name-filing task- parallel-input pr5-send ai-result | 90–99、180–208 |
 | AI 对话、提示词优化 | sendChatNodeMessage、readChatCompletion、renderChatModelToggleList、handleModelPickerEvent、requestSiteModelList | shared-operations canvas-shared chat- prompt-optimizer | 113–118、160–168、378–383 |
-| AI 视频、参考视频 | generateAiVideo、runQueuedVideoTask、videoCatalog | video- | 119–139 |
+| AI 视频、参考视频、视频模型管理、视频默认设置 | generateAiVideo、runQueuedVideoTask、videoCatalog、videoNodeDefaults、renderVideoSettings、bindVideoSettings | video- | 119–139 |
 | 浏览器生图、传图 | browser-extension/、modules/browser-transfer-server.js、server.js、desktop-dotnet/DesktopApi.cs | browser- | 105–112 |
 | 本地 SD、ComfyUI | modules/local-sd.js、modules/comfyui-server.js、desktop-dotnet/ComfyUiApi.cs | comfyui | 140–159 |
 | 图片编辑、画笔、钢笔、撤销 | setLightboxPaintMode、updateLightboxImage、syncLightboxBrushRing、modules/fill-selection.js | image-editor image-annotation-editor brush- pen- lightbox | 235–241 |

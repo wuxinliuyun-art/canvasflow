@@ -361,10 +361,10 @@ test('12c 模型目录仅对已验证模型声明 maxImages，未知模型保守
   assert.match(catalog, /"gpt-image-2\.5-flare"[^\n]*maxImages: 16/);
   assert.match(catalog, /"gpt-image-2\.5-sunburst"[^\n]*maxImages: 16/);
   assert.match(catalog, /"gpt-image-2\.5"[^\n]*maxImages: 16/);
-  // Nano Banana Pro：上游注释已验证 ≤14
-  assert.match(catalog, /"gemini-3-pro-image-preview"[^\n]*maxImages: 14/);
+  // Nano Banana 3：参考图上限为 14
+  assert.match(catalog, /const BANANA3 = [^\n]*maxImages: 14/);
   // 未验证模型不得声明（Nano Banana 2 / gpt-image-2 / midjourney / agtoken 全系）
-  for (const id of ['gpt-image-2-official', '"gpt-image-2"', '"midjourney"', 'gemini-3.1-flash-image-preview', '"nano-banana-2"', '"nano-banana-pro"']) {
+  for (const id of ['gpt-image-2-official', '"gpt-image-2"', '"midjourney"', 'gemini-3.1-flash-image-preview', '"nano-banana-2"']) {
     const line = catalog.split('\n').find(l => l.includes(id));
     assert.ok(line, `catalog entry ${id} must exist`);
     assert.ok(!line.includes('maxImages'), `未验证模型 ${id} 不得声明 maxImages`);
