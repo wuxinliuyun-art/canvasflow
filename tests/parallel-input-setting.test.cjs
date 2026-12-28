@@ -29,6 +29,21 @@ function harness(enabled, direct = false) {
   vm.runInContext(block('collectUpstreamForAI') + '\n' + block('splitMultiInputAiNode'), context);
   return { context, state, collect: () => JSON.parse(JSON.stringify(context.collectUpstreamForAI('ai'))) };
 }
+test('Seedance 两个渠道均收集独立连线的参考图，重复连线只取一次', () => {
+  const h = harness(false, true);
+  vm.runInContext(fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8'), h.context);
+  const models = h.context.window.CANVASFLOW_VIDEO_CATALOG.models.filter(m => /seedance/i.test(m.id));
+  assert.deepEqual([...new Set(models.map(m => m.apiType))].sort(), ['agtoken', 'apimart']);
+  h.context.videoCatalogEntry = id => models.find(m => m.id === id);
+  h.state.edges.push({ id: 'extra', from: { node: 'i1' }, to: { node: 'ai' } });
+  for (const model of models) {
+    Object.assign(h.state.nodes.find(n => n.id === 'ai'), { type: 'ai-video', _model: model.id });
+    const result = h.collect();
+    assert.deepEqual(result.texts, ['文字1', '文字2']);
+    assert.deepEqual(result.orderedRefs.map(ref => ref.image), ['图片1', '图片2'], model.id);
+  }
+});
+
 test('可灵首尾帧：先接文字、再逆序接两张图片仍按画布从左到右取图', () => {
   const h = harness(false, true);
   vm.runInContext(fs.readFileSync(require.resolve('../model-catalog.js'), 'utf8'), h.context);
